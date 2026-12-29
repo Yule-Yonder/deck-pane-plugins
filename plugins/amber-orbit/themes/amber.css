@@ -1,0 +1,8 @@
+[data-window="desktop"] [data-td-card-shell="standard"] {
+  background-image: radial-gradient(ellipse at top left, var(--td-amber-shell-glow), transparent 80%);
+  box-shadow: inset 0 1px var(--td-amber-shell-rim), 0 15px 38px var(--td-amber-shell-shade);
+}
+[data-window="desktop"] [data-td-chrome="title"] {
+  letter-spacing: .06em;
+  color: var(--td-accent);
+}

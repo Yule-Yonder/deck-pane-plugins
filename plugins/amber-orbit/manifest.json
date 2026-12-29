@@ -1,0 +1,43 @@
+{
+  "apiVersion": "1.0",
+  "id": "custom.amber-orbit",
+  "name": "琥珀 · 多面工作区",
+  "author": "Yule-Yonder",
+  "version": "0.6.0",
+  "permissions": [
+    "fs.read",
+    "shell.launch",
+    "workspace.read"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "id": "amber-orbit",
+        "name": "琥珀 · 多面工作区",
+        "tokens": "themes/amber.json",
+        "css": "themes/amber.css",
+        "chrome": {
+          "kind": "orb"
+        },
+        "ambient": {
+          "clock": false,
+          "scrim": false
+        },
+        "workspace": {
+          "layout": {
+            "layoutId": "custom.amber-orbit"
+          }
+        }
+      }
+    ],
+    "workspaceLayouts": [
+      {
+        "layoutId": "custom.amber-orbit",
+        "name": "琥珀 · 多面工作区",
+        "apiVersion": 1,
+        "rendering": "sandbox",
+        "entry": "dist/index.html"
+      }
+    ]
+  }
+}

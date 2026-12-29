@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>琥珀 · 多面工作区</title>
+<style>/* 样式 */</style>
+</head>
+<body>
+<div id="orbital-dice" aria-label="琥珀多面工作区">
+ <div class="desk">
+  <svg class="horizon" aria-hidden="true" viewBox="0 0 1000 650" preserveAspectRatio="xMidYMid slice">
+   <defs>
+    <linearGradient id="amber-sky" x2="0%" y2="100%"><stop stop-color="var(--td-amber-sky-night)"/><stop offset=".36" stop-color="var(--td-amber-sky-dusk)"/><stop offset=".59" stop-color="var(--td-amber-sky-sunset)"/><stop offset=".82" stop-color="var(--td-amber-sky-haze)"/><stop offset="1" stop-color="var(--td-amber-sky-ground)"/></linearGradient>
+    <radialGradient id="amber-light"><stop stop-color="var(--td-amber-sun)"/><stop offset=".35" stop-color="var(--td-amber-sun-halo)" stop-opacity=".6"/><stop offset="1" stop-color="var(--td-amber-sun-ray)" stop-opacity="0"/></radialGradient>
+    <linearGradient id="amber-veil" x2="0%" y2="100%"><stop stop-color="var(--td-amber-veil-start)" stop-opacity="0"/><stop offset="1" stop-color="var(--td-amber-veil-end)"/></linearGradient>
+   </defs>
+   <path fill="url(#amber-sky)" d="M0 0h1000v650H0z"/>
+   <g class="stars"></g>
+   <ellipse cx="458" cy="350" rx="470" ry="320" fill="url(#amber-light)"/>
+   <circle cx="448" cy="333" r="34" fill="var(--td-amber-sun)"/>
+   <g class="hills"></g>
+   <path d="M0 410h1000v240H0z" fill="url(#amber-veil)"/>
+  </svg>
+  <div class="landscape" aria-hidden="true"></div>
+  <header>
+   <div class="wordmark"><svg width="28" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linejoin="round" aria-hidden="true"><path d="M16 1 30 9v14l-14 8-14-8V9zM2 9l14 8 14-8M16 17v14"/><circle cx="16" cy="9" r="1.4"/><path d="M7 16v2m4 2v2m10-2v2m4-6v2"/></svg>琥珀<span>多面工作区</span></div>
+   <div class="ops"><button aria-label="重播出场" class="replay cursor-interaction" type="button"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4v6h6M3 10a9 9 0 1 1 1 7"/></svg>重播出场</button><button class="newFace flip cursor-interaction" type="button">＋ 新增工作区</button><button class="add cursor-interaction" type="button">展开全部</button></div>
+  </header>
+  <div class="layout">
+   <div class="space">
+    <div class="orbit">
+     <div class="aura"></div>
+     <svg class="dial" viewBox="0 0 420 420" fill="none" stroke="currentColor" aria-hidden="true">
+      <circle cx="210" cy="210" r="194" stroke-opacity=".34" stroke-width=".8"/>
+      <circle cx="210" cy="210" r="186" stroke-dasharray="1.3 6" stroke-opacity=".75" stroke-width="3"/>
+      <circle cx="210" cy="210" r="200" stroke-dasharray="39 118.08" stroke-opacity=".73" stroke-width="1.6"/>
+      <g class="ticks"></g>
+     </svg>
+     <div class="floor"></div>
+     <div class="halo"></div>
+     <canvas width="740" height="740" aria-label="立体骰子，拖动或点击可见的面切换工作区"></canvas>
+     <div class="sparks" aria-hidden="true"></div><span class="focus-tip" hidden></span>
+    </div>
+    <div class="choose">
+     <button class="prev cursor-interaction" aria-label="上一个工作区">‹</button>
+     <label><select class="cursor-interaction" aria-label="按名称跳转工作区"></select><span aria-hidden="true">⌄</span></label>
+     <button class="next cursor-interaction" aria-label="下一个工作区">›</button>
+    </div>
+    <div class="gesture">轻点选面　·　快速甩动　·　滚轮翻面</div>
+   </div>
+   <div class="pane">
+    <div class="top"><span class="count"></span><strong aria-live="polite"></strong><button class="rename cursor-interaction" aria-label="重命名当前工作区"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none"><path d="m4 15 12-12 5 5L9 20l-6 1zM14 5l5 5"/></svg></button>
+     <form hidden><input aria-label="工作区名称" maxlength="12" required><button class="cursor-interaction">保存</button></form>
+    </div>
+    <div class="panel"></div>
+    <div class="viewBar"></div>
+    <nav><button class="manage">整理入口</button><button class="pins">编辑 Dock</button></nav>
+    <div class="editor" hidden></div>
+   </div>
+  </div>
+  <div class="dock" role="group" aria-label="常用软件 Dock"><button type="button" class="summon cursor-interaction" aria-label="收起骰子" aria-expanded="true">
+   <svg viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gold-amber" x2="0" y2="1"><stop stop-color="var(--td-amber-badge-light)"/><stop offset="1" stop-color="var(--td-amber-badge-mid)"/></linearGradient></defs><rect x="1" y="1" width="62" height="62" rx="16" fill="var(--td-amber-badge-bg)" stroke="var(--td-amber-badge-line)" stroke-width="1.7"/><path d="M32 7 54 19 32 32 10 19Z" fill="var(--td-amber-badge-top)"/><path d="M9 21 31 34V57L9 44Z" fill="url(#gold-amber)"/><path d="m55 21-22 13v23l22-13z" fill="var(--td-amber-badge-dark)"/><g fill="var(--td-amber-badge-pip)"><ellipse cx="32" cy="19" rx="5" ry="3"/><circle cx="16" cy="32" r="2.5"/><circle cx="24" cy="46" r="2.5"/><circle cx="40" cy="46" r="2.5"/><circle cx="44" cy="39" r="2.5"/><circle cx="48" cy="32" r="2.5"/></g></svg>
+   <span class="tag">收起骰子</span></button><i class="sep"></i></div>
+  <div class="feedback" role="status" aria-live="polite" hidden></div>
+ </div>
+</div>
+<script>/* 交互 */</script>
+</body>
+</html>
