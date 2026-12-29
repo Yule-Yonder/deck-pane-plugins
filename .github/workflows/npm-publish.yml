@@ -48,7 +48,12 @@ jobs:
           registry-url: 'https://registry.npmjs.org'
 
       - name: 安装工作区依赖
-        run: npm ci --no-audit --no-fund
+        run: |
+          if [ -f package-lock.json ]; then
+            npm ci --no-audit --no-fund
+          else
+            npm install --no-audit --no-fund
+          fi
 
       - name: 离线规范校验
         run: npm run check
