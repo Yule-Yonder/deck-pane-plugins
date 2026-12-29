@@ -162,6 +162,11 @@
     let seq = 0;
     let commands = [...DEFAULT_COMMANDS];
     let defaultWorkDir = "";
+    let defaultShell = "powershell";
+
+    function getDisplayLabel(item) {
+      return item.label || item.name || item.command;
+    }
 
     function callHost(method, params) {
       return new Promise((resolve, reject) => {
@@ -207,9 +212,10 @@
         const meta = document.createElement("div");
         meta.className = "cmd-meta";
 
+        const displayLabel = getDisplayLabel(item);
         const label = document.createElement("div");
         label.className = "cmd-label";
-        label.textContent = item.label || item.command;
+        label.textContent = displayLabel;
 
         const code = document.createElement("div");
         code.className = "cmd-code";
@@ -232,12 +238,13 @@
             const res = await callHost("shell.launch", {
               command: item.command,
               workingDir: item.workingDir || defaultWorkDir || null,
+              shell: item.shell || defaultShell || "powershell",
               silent: true
             });
             const merged = [res.stdout, res.stderr].filter(Boolean).join("\n");
-            showOutput(item.label + " · 末尾 20 行", res.exitCode ?? 0, merged);
+            showOutput(displayLabel + " · 末尾 20 行", res.exitCode ?? 0, merged);
           } catch (err) {
-            showOutput(item.label + " · 失败", -1, err.message);
+            showOutput(displayLabel + " · 失败", -1, err.message);
           } finally {
             silentBtn.disabled = false;
             silentBtn.textContent = "静默运行";
@@ -254,10 +261,11 @@
             await callHost("shell.launch", {
               command: item.command,
               workingDir: item.workingDir || defaultWorkDir || null,
+              shell: item.shell || defaultShell || "powershell",
               silent: false
             });
           } catch (err) {
-            showOutput(item.label + " · 打开终端失败", -1, err.message);
+            showOutput(displayLabel + " · 打开终端失败", -1, err.message);
           }
         });
 
@@ -286,9 +294,11 @@
       const input = document.getElementById("cmdInput");
       const raw = (input.value || "").trim();
       if (!raw) return;
+      const fallbackLabel = raw.split(/\s+/)[0] || "命令";
       commands.unshift({
         id: "cmd-" + Date.now(),
-        label: raw.split(/\s+/)[0] || "命令",
+        label: fallbackLabel,
+        name: fallbackLabel,
         command: raw
       });
       input.value = "";
@@ -307,6 +317,9 @@
           }
           if (typeof msg.config.defaultWorkDir === "string") {
             defaultWorkDir = msg.config.defaultWorkDir;
+          }
+          if (typeof msg.config.shell === "string" && msg.config.shell) {
+            defaultShell = msg.config.shell;
           }
         }
         render();
