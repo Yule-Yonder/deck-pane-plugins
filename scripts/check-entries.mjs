@@ -11,6 +11,7 @@ import { fileURLToPath } from 'node:url';
 import { LIMITS } from './lib/catalog.mjs';
 import { loadEntries, validateEntry } from './lib/entries.mjs';
 import { validateManifest } from './lib/manifest.mjs';
+import { validateWorkspaceAssets } from './lib/workspace-layouts.mjs';
 import {
   compareVersions,
   downloadTarball,
@@ -238,6 +239,9 @@ async function main() {
       }
     }
     checkOrbContribution(dir.name, contributes.orb, shipped);
+    const assets = validateWorkspaceAssets(manifest, pkgJson, { root: path.join(pluginsDir, dir.name) });
+    for (const message of assets.errors) errors.push(`plugins/${dir.name}: ${message}`);
+    for (const message of assets.warnings) warnings.push(`plugins/${dir.name}: ${message}`);
 
     if (!fs.existsSync(path.join(pluginsDir, dir.name, 'icon.png'))) {
       warnings.push(`plugins/${dir.name}: 缺少 icon.png`);

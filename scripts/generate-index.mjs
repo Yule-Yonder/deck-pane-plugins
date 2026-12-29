@@ -264,9 +264,9 @@ async function buildPlugin(entry, previousPlugin) {
  */
 function capabilitiesOf(summary) {
   if (!summary?.contributes) return [];
-  const { themes = 0, cardTypes = 0, orb = 0 } = summary.contributes;
+  const { themes = 0, cardTypes = 0, orb = 0, workspaceLayouts = 0 } = summary.contributes;
   const caps = [];
-  if (themes > 0 && CAPABILITY_IDS.includes('theme')) caps.push('theme');
+  if ((themes > 0 || workspaceLayouts > 0) && CAPABILITY_IDS.includes('theme')) caps.push('theme');
   if (cardTypes > 0 && CAPABILITY_IDS.includes('card')) caps.push('card');
   if (orb > 0 && CAPABILITY_IDS.includes('orb')) caps.push('orb');
   return caps;

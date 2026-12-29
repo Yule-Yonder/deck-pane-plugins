@@ -7,6 +7,7 @@ export const ALLOWED_PERMISSIONS = [
   'shell.launch',
   'url.open',
   'fs.read',
+  'workspace.read',
   'clipboard.read',
   'clipboard.write',
   'net.fetch',
@@ -49,6 +50,8 @@ export const UPDATE_POLICIES = ['auto-patch', 'auto-minor', 'manual'];
 // 收录规则里的硬阈值
 export const LIMITS = {
   maxUnpackedBytes: 20 * 1024 * 1024,
+  // 与宿主 src-tauri/src/plugins/installer.rs 的 MAX_FILE_BYTES 一致。
+  maxFileBytes: 5 * 1024 * 1024,
   publishDelayMs: 24 * 60 * 60 * 1000,
   maxVersionProbes: 3,
   maxTags: 5,
