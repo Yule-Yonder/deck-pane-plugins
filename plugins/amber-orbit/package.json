@@ -1,0 +1,14 @@
+{
+  "name": "@deckpane/amber-orbit",
+  "version": "0.1.0",
+  "description": "琥珀山景、多面骰子工作区与常用软件 Dock",
+  "keywords": ["deckpane-plugin", "theme", "card"],
+  "type": "module",
+  "license": "MIT",
+  "files": ["manifest.json", "themes", "dist/index.html", "icon.png", "DETAIL.md", "screenshots"],
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test test/*.test.mjs",
+    "prepack": "node build.mjs"
+  }
+}
