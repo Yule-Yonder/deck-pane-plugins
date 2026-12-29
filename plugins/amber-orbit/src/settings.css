@@ -1,0 +1,45 @@
+#orbital-dice .settings{color:var(--paper);border:1px solid var(--rim);border-radius:24px;padding:0;background:linear-gradient(150deg,var(--td-amber-option),var(--td-amber-stage));box-shadow:0 20px 70px var(--td-amber-halo);width:min(580px,94vw);max-width:none;max-height:92vh;overflow:hidden;font-size:14px}
+#orbital-dice .settings[open]{display:flex;flex-direction:column}
+#orbital-dice .settings::backdrop{background:var(--td-amber-atlas-modes)}
+#orbital-dice .settings :is(.prefTitle,.prefFoot,.prefTarget,.prefToggle){display:flex;align-items:center;justify-content:space-between;gap:10px}
+#orbital-dice .settings :is(.prefTitle,.prefFoot){padding:14px 24px;flex:none}
+#orbital-dice .prefTitle{font-size:19px;border-bottom:1px solid var(--rim)}
+#orbital-dice .prefBody{padding:21px 24px;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--rim) transparent}
+#orbital-dice .settings p,#orbital-dice .saveHint{color:var(--pale2);font-size:12px;line-height:1.7;margin:5px 0}
+#orbital-dice .settings button{min-height:34px;padding:0 11px;border-radius:10px;color:var(--pale);font-size:13px}
+#orbital-dice .settings :is(.dismiss,.removeRule){font-size:22px;padding:0;width:32px}
+#orbital-dice .settings button:hover{background:var(--wash)}
+#orbital-dice .settings button:disabled{cursor:default;opacity:.5}
+#orbital-dice .settings .swatches{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:13px}
+#orbital-dice .settings .swatch{display:flex;align-items:center;gap:9px;color:var(--paper);min-height:44px;background:var(--wash);border:1px solid transparent}
+#orbital-dice .settings .swatch[aria-pressed=true]{border-color:var(--pale);color:var(--pale)}
+#orbital-dice .swatch[aria-pressed=true]:after{content:"✓";margin-left:auto}
+#orbital-dice .swatch i{width:21px;height:21px;border-radius:50%}
+#orbital-dice .prefToggle{margin-top:20px;padding-top:19px;border-top:1px solid var(--rim);font-weight:600;cursor:pointer}
+#orbital-dice .settings input[type=checkbox]{width:39px;height:22px;background:var(--rim);border-radius:30px;cursor:pointer;margin:0;padding:3px}
+#orbital-dice .settings input[type=checkbox]:before{display:block;content:"";background:var(--paper);width:16px;height:16px;border-radius:50%;transition:transform .16s}
+#orbital-dice .settings input:checked{background:var(--pale)}
+#orbital-dice .settings input:checked:before{transform:translateX(17px);background:var(--td-on-accent)}
+#orbital-dice .routing{padding:0;border:none;min-width:0;margin:14px 0 0;font-size:13px}
+#orbital-dice .routing:disabled{opacity:.55}
+#orbital-dice .settings :is(select,.keyword){font:inherit;border-radius:9px;color:var(--paper);background:var(--wash);border:1px solid var(--rim);padding:0 8px;min-width:0;min-height:36px;width:100%;max-width:none;letter-spacing:normal;text-align:left;appearance:auto;user-select:text}
+#orbital-dice .settings .prefTarget select{width:49%}
+#orbital-dice .settings option{background:var(--td-amber-option)}
+#orbital-dice .prefRule{display:grid;grid-template-columns:1fr 1.18fr auto 1.2fr auto;gap:7px;align-items:center;margin-top:10px}
+#orbital-dice .settings .appendRule{margin-top:10px;background:var(--wash)}
+#orbital-dice .prefFoot{border-top:1px solid var(--rim)}
+#orbital-dice .saveHint{margin-right:auto}
+#orbital-dice .settings .savePrefs{background:var(--pale);color:var(--td-on-accent);font-weight:600;min-height:38px;padding:0 18px}
+#orbital-dice.economy *{animation:none!important;transition:none!important}
+#orbital-dice.economy :is(.magnet,.items .entry:hover){transform:none!important}
+#orbital-dice.economy :is(.halo,.floor,.aura,.sparks){display:none}
+@media(max-width:810px){#orbital-dice .ops .openPrefs{font-size:0;gap:0;min-width:32px}}
+@media(max-width:560px){
+ #orbital-dice .settings .swatches{grid-template-columns:repeat(2,1fr)}
+ #orbital-dice .settings .prefBody{padding:13px}
+ #orbital-dice .prefRule{grid-template-columns:1fr 1fr 32px}
+ #orbital-dice .prefRule span{display:none}
+ #orbital-dice .prefRule .keyword{grid-column:1/3;grid-row:2}
+ #orbital-dice .prefRule .removeRule{grid-row:1/3;grid-column:3}
+}
+#orbital-dice.economy :is(.sheet .gem,.orbit canvas,.dial,img.ico,.summon svg){filter:none}

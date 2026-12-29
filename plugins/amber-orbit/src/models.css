@@ -1,0 +1,21 @@
+#orbital-dice:not([data-model=dice]) :is(.dial,.floor){display:none}
+#orbital-dice:not([data-model=dice]).spreading .layout canvas{visibility:visible}
+#orbital-dice[data-model=tree] .orbit canvas{transform-origin:50% 90%}
+#orbital-dice .modelTitle{display:flex;justify-content:space-between;align-items:center}
+#orbital-dice .settings .pairScene{font-size:12px;color:var(--pale);padding-right:4px}
+#orbital-dice .modelChoices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:8px 0 20px}
+#orbital-dice .settings .modelChoice{display:flex;position:relative;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px 0;background:var(--wash);color:var(--paper);border:1px solid transparent}
+#orbital-dice .settings .modelChoice svg{width:28px;height:28px;color:var(--pale);stroke-width:1.35}
+#orbital-dice .settings .modelChoice:hover{border-color:var(--rim)}
+#orbital-dice .settings .modelChoice[aria-pressed=true]{border-color:var(--pale);background:var(--td-amber-atlas-list-hover)}
+#orbital-dice .settings .modelChoice[aria-pressed=true]:after{content:"✓";position:absolute;right:7px;top:4px;color:var(--pale)}
+#orbital-dice[data-palette=neon] .modelChoice{border-radius:4px}
+#orbital-dice[data-palette=candy] .modelChoice{border-radius:19px}
+@media(min-width:1010px){
+ #orbital-dice .settings{margin:auto 5vw auto auto;width:min(580px,46vw)}
+ #orbital-dice .settings::backdrop{background:linear-gradient(90deg,transparent 26%,var(--td-amber-atlas-modes))}
+}
+@media(max-width:440px){
+ #orbital-dice .settings .modelChoice{font-size:11px}
+ #orbital-dice .modelChoices{gap:5px}
+}
