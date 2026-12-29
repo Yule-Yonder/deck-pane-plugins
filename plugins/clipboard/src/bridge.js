@@ -82,7 +82,12 @@ function parseColorRgb(raw) {
   if (!match) return null;
   const parts = match[1]
     .split(/[,/\s]+/)
-    .map((part) => Number.parseFloat(part.trim()))
+    .map((part) => {
+      const trimmed = part.trim();
+      const num = Number.parseFloat(trimmed);
+      if (!Number.isFinite(num)) return Number.NaN;
+      return trimmed.endsWith('%') ? (num * 255) / 100 : num;
+    })
     .filter((num) => Number.isFinite(num));
   if (parts.length < 3) return null;
   return [parts[0], parts[1], parts[2]];
@@ -145,14 +150,12 @@ function applyThemeTokens(tokens) {
     appliedTokenKeys.add(key);
   }
 
-  // 派生条目边框与悬停表面色：优先尊重主题显式声明，否则由当前主题令牌动态混合
-  const explicitItemBorder = incoming['--td-item-border'];
-  const normalizedItemBorder = explicitItemBorder ? explicitItemBorder.toLowerCase() : '';
-  if (
-    normalizedItemBorder &&
-    normalizedItemBorder !== 'transparent' &&
-    normalizedItemBorder !== 'none'
-  ) {
+  // 派生条目边框与悬停表面色：显式声明（含 transparent/none）严格尊重主题，未声明时动态混合
+  const hasExplicitItemBorder = Object.prototype.hasOwnProperty.call(
+    incoming,
+    '--td-item-border',
+  );
+  if (hasExplicitItemBorder) {
     rootStyle.setProperty('--cb-surface-border', 'var(--td-item-border)');
   } else {
     rootStyle.setProperty(
