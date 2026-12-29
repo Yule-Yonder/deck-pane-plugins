@@ -25,6 +25,7 @@ import {
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
 const APPLY = argv.includes('--yes');
+const PROVENANCE = argv.includes('--provenance');
 const onlyIndex = argv.indexOf('--only');
 const ONLY = onlyIndex >= 0 ? argv[onlyIndex + 1] : null;
 
@@ -55,11 +56,15 @@ async function registryLatest(name) {
 }
 
 function publish(pkg) {
-  console.log(`\n→ npm publish -w ${pkg.name}`);
-  const result = spawnSync('npm', ['publish', '-w', pkg.name, '--access', 'public'], {
+  const args = ['publish', '-w', pkg.name, '--access', 'public'];
+  if (PROVENANCE) {
+    args.push('--provenance');
+  }
+  console.log(`\n→ npm ${args.join(' ')}`);
+  const result = spawnSync('npm', args, {
     cwd: ROOT,
     stdio: 'inherit',
-    shell: true,
+    shell: process.platform === 'win32',
   });
   if (result.status !== 0) throw new Error(`${pkg.name} 发布失败（exit ${result.status}）`);
 }
@@ -157,10 +162,12 @@ async function main() {
     return;
   }
 
+  let publishedCount = 0;
   for (const pkg of ready) {
     publish(pkg);
     const result = await verifyPublished(pkg);
     if (result.ok) {
+      publishedCount += 1;
       console.log(`✓ ${pkg.name}@${pkg.version} 已在 registry 上，可以收录`);
     } else {
       console.error(`✗ ${pkg.name}@${pkg.version} 未能确认上线：${result.reason}`);
@@ -168,6 +175,9 @@ async function main() {
       console.error('  或这次发布进了 npm 的 Staged Packages，需要去 npmjs 组织页批准。');
       process.exitCode = 1;
     }
+  }
+  if (process.env.GITHUB_OUTPUT) {
+    fs.appendFileSync(process.env.GITHUB_OUTPUT, `published_count=${publishedCount}\n`, 'utf8');
   }
   console.log('\n索引会在下一次 Action 运行时自动收录（也可手动触发 workflow_dispatch）。');
 }
