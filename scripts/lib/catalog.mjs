@@ -8,6 +8,7 @@ export const ALLOWED_PERMISSIONS = [
   'url.open',
   'fs.read',
   'workspace.read',
+  'workspace.write',
   'clipboard.read',
   'clipboard.write',
   'net.fetch',

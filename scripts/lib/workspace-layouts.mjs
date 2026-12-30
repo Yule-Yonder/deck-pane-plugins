@@ -48,6 +48,20 @@ export function validateWorkspaceLayouts(manifest, themes, cardTypes, errors) {
                (variants.length && !variants.some(v => v.id === layout.defaultVariant)))) {
       errors.push(`${prefix}.defaultVariant 不是有效的变体标识`);
     }
+    if (layout.replaces !== undefined) {
+      const allowedReplaces = new Set(['desktop-organizer']);
+      const seenReplaces = new Set();
+      if (!Array.isArray(layout.replaces)) {
+        errors.push(`${prefix}.replaces 必须是数组`);
+      } else {
+        for (const target of layout.replaces) {
+          if (typeof target !== 'string' || !allowedReplaces.has(target) || seenReplaces.has(target)) {
+            errors.push(`${prefix}.replaces 包含不允许或重复的卡片类型: ${target}`);
+          }
+          seenReplaces.add(target);
+        }
+      }
+    }
   }
   themes.forEach((theme, index) => {
     const ref = theme?.workspace?.layout;
