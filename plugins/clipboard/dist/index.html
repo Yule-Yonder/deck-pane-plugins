@@ -318,6 +318,8 @@ body {
   background: var(--td-item-bg);
   border: 1px solid var(--cb-surface-border);
   cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
@@ -1440,12 +1442,166 @@ function renderToolbarState() {
   }
 }
 
+// 按条目 ID 复用列表行 DOM，避免刷新/置顶/多选/复制态切换时反复销毁重建 <img> 触发 2560px 原图重解码。
+const entryRowCache = new Map();
+
+function buildRowSignature(entry) {
+  return JSON.stringify([
+    entry.kind,
+    entry.content || '',
+    entry.imageSrc || '',
+    Boolean(entry.pinned),
+    Boolean(state.brokenImages[entry.id]),
+    state.selectionMode,
+  ]);
+}
+
+function createEntryRow(entry, rowIndex) {
+  const isImage = entry.kind === 'image';
+  const row = document.createElement('div');
+  row.dataset.entryId = entry.id;
+  row.addEventListener('click', (event) => {
+    const latest = findEntryById(entry.id) || entry;
+    if (state.selectionMode) {
+      toggleSelectEntry(latest.id, event.shiftKey);
+    } else {
+      void copyEntry(latest);
+    }
+  });
+  row.addEventListener('contextmenu', (event) => {
+    const latest = findEntryById(entry.id) || entry;
+    void openEntryContextMenu(event, latest);
+  });
+
+  if (state.selectionMode) {
+    const box = document.createElement('span');
+    box.className = 'select-box';
+    row.appendChild(box);
+  }
+
+  if (isImage) {
+    const thumbWrap = document.createElement('div');
+    thumbWrap.className = 'thumb-wrap';
+    if (isSafeImageSrc(entry.imageSrc) && !state.brokenImages[entry.id]) {
+      const img = document.createElement('img');
+      img.className = 'thumb-img';
+      img.src = entry.imageSrc.trim();
+      img.alt = entry.content || '剪贴板图片';
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      if (rowIndex >= 4) {
+        img.fetchPriority = 'low';
+      }
+      img.addEventListener('error', () => {
+        // 仅就地替换为占位元素，避免单张坏图触发全量列表重建
+        state.brokenImages[entry.id] = true;
+        const cached = entryRowCache.get(entry.id);
+        if (cached) cached.sig = '';
+        const fallback = document.createElement('span');
+        fallback.className = 'thumb-fallback';
+        fallback.textContent = '图';
+        img.replaceWith(fallback);
+      });
+      img.addEventListener('click', (event) => {
+        if (state.selectionMode) return;
+        event.stopPropagation();
+        const latest = findEntryById(entry.id) || entry;
+        void openImagePreview(latest);
+      });
+      thumbWrap.appendChild(img);
+    } else {
+      const fallback = document.createElement('span');
+      fallback.className = 'thumb-fallback';
+      fallback.textContent = '图';
+      thumbWrap.appendChild(fallback);
+    }
+    row.appendChild(thumbWrap);
+  }
+
+  const body = document.createElement('div');
+  body.className = 'entry-body';
+
+  const text = document.createElement('div');
+  text.className = 'entry-text';
+  text.textContent = entry.content || (isImage ? '剪贴板图片' : '');
+  body.appendChild(text);
+
+  const meta = document.createElement('div');
+  meta.className = 'entry-meta';
+  const badge = document.createElement('span');
+  badge.className = 'kind-badge';
+  badge.textContent = kindLabel(entry.kind);
+  meta.appendChild(badge);
+  if (entry.pinned) {
+    const pinTag = document.createElement('span');
+    pinTag.textContent = '已置顶';
+    meta.appendChild(pinTag);
+  } else if (!isImage && entry.content) {
+    const lenTag = document.createElement('span');
+    lenTag.textContent = `${entry.content.length} 字符`;
+    meta.appendChild(lenTag);
+  }
+  body.appendChild(meta);
+  row.appendChild(body);
+
+  if (!state.selectionMode) {
+    const actions = document.createElement('div');
+    actions.className = 'entry-actions';
+
+    if (isImage && isSafeImageSrc(entry.imageSrc) && !state.brokenImages[entry.id]) {
+      const viewBtn = document.createElement('button');
+      viewBtn.type = 'button';
+      viewBtn.className = 'icon-btn';
+      viewBtn.title = '查看大图预览';
+      viewBtn.setAttribute('aria-label', '查看大图预览');
+      viewBtn.innerHTML = ICON_EYE_SVG;
+      viewBtn.addEventListener('click', (event) => {
+        event.stopPropagation();
+        const latest = findEntryById(entry.id) || entry;
+        void openImagePreview(latest);
+      });
+      actions.appendChild(viewBtn);
+    }
+
+    const pinBtn = document.createElement('button');
+    pinBtn.type = 'button';
+    pinBtn.className = `icon-btn${entry.pinned ? ' pinned' : ''}`;
+    pinBtn.title = entry.pinned ? '取消星标置顶' : '星标置顶';
+    pinBtn.setAttribute('aria-label', pinBtn.title);
+    pinBtn.innerHTML = ICON_STAR_SVG;
+    pinBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const latest = findEntryById(entry.id) || entry;
+      void togglePinEntry(latest);
+    });
+    actions.appendChild(pinBtn);
+
+    const delBtn = document.createElement('button');
+    delBtn.type = 'button';
+    delBtn.className = 'icon-btn danger';
+    delBtn.title = '删除此记录';
+    delBtn.setAttribute('aria-label', '删除此记录');
+    delBtn.innerHTML = ICON_TRASH_SVG;
+    delBtn.addEventListener('click', (event) => {
+      event.stopPropagation();
+      const latest = findEntryById(entry.id) || entry;
+      void deleteEntry(latest);
+    });
+    actions.appendChild(delBtn);
+
+    row.appendChild(actions);
+  }
+
+  return row;
+}
+
 function render() {
   renderToolbarState();
   const listEl = els.list;
-  listEl.innerHTML = '';
 
   if (state.items.length === 0) {
+    entryRowCache.clear();
+    listEl.innerHTML = '';
     const empty = document.createElement('div');
     empty.className = 'empty';
     empty.textContent = state.loadError
@@ -1459,142 +1615,56 @@ function render() {
     return;
   }
 
+  const selectedSet = new Set(state.selectedIds);
+  const aliveIds = new Set();
+  const desired = [];
+
   if (state.loadError) {
     const errBanner = document.createElement('div');
     errBanner.className = 'load-error';
     errBanner.setAttribute('role', 'alert');
     errBanner.textContent = state.loadError;
-    listEl.appendChild(errBanner);
+    desired.push(errBanner);
   }
 
-  const selectedSet = new Set(state.selectedIds);
-  for (const entry of state.items) {
-    const isImage = entry.kind === 'image';
+  state.items.forEach((entry, idx) => {
+    aliveIds.add(entry.id);
+    const sig = buildRowSignature(entry);
+    let cached = entryRowCache.get(entry.id);
+    if (!cached || cached.sig !== sig) {
+      const row = createEntryRow(entry, idx);
+      cached = { sig, row };
+      entryRowCache.set(entry.id, cached);
+    }
     const isSelected = selectedSet.has(entry.id);
-    const row = document.createElement('div');
-    row.className = `entry${isSelected ? ' selected' : ''}${state.copyingId === entry.id ? ' copying' : ''}`;
-    row.addEventListener('click', (event) => {
-      if (state.selectionMode) {
-        toggleSelectEntry(entry.id, event.shiftKey);
-      } else {
-        void copyEntry(entry);
-      }
-    });
-    row.addEventListener('contextmenu', (event) => {
-      void openEntryContextMenu(event, entry);
-    });
-
+    cached.row.className = `entry${isSelected ? ' selected' : ''}${state.copyingId === entry.id ? ' copying' : ''}`;
     if (state.selectionMode) {
-      const box = document.createElement('span');
-      box.className = `select-box${isSelected ? ' checked' : ''}`;
-      box.textContent = isSelected ? '✓' : '';
-      row.appendChild(box);
-    }
-
-    if (isImage) {
-      const thumbWrap = document.createElement('div');
-      thumbWrap.className = 'thumb-wrap';
-      if (isSafeImageSrc(entry.imageSrc) && !state.brokenImages[entry.id]) {
-        const img = document.createElement('img');
-        img.className = 'thumb-img';
-        img.src = entry.imageSrc.trim();
-        img.alt = entry.content || '剪贴板图片';
-        img.loading = 'lazy';
-        img.addEventListener('error', () => {
-          // 仅就地替换为占位元素，避免单张坏图触发全量列表重建
-          state.brokenImages[entry.id] = true;
-          const fallback = document.createElement('span');
-          fallback.className = 'thumb-fallback';
-          fallback.textContent = '图';
-          img.replaceWith(fallback);
-        });
-        img.addEventListener('click', (event) => {
-          if (state.selectionMode) return;
-          event.stopPropagation();
-          void openImagePreview(entry);
-        });
-        thumbWrap.appendChild(img);
-      } else {
-        const fallback = document.createElement('span');
-        fallback.className = 'thumb-fallback';
-        fallback.textContent = '图';
-        thumbWrap.appendChild(fallback);
+      const box = cached.row.querySelector('.select-box');
+      if (box) {
+        box.className = `select-box${isSelected ? ' checked' : ''}`;
+        box.textContent = isSelected ? '✓' : '';
       }
-      row.appendChild(thumbWrap);
     }
+    desired.push(cached.row);
+  });
 
-    const body = document.createElement('div');
-    body.className = 'entry-body';
+  for (const id of entryRowCache.keys()) {
+    if (!aliveIds.has(id)) entryRowCache.delete(id);
+  }
 
-    const text = document.createElement('div');
-    text.className = 'entry-text';
-    text.textContent = entry.content || (isImage ? '剪贴板图片' : '');
-    body.appendChild(text);
-
-    const meta = document.createElement('div');
-    meta.className = 'entry-meta';
-    const badge = document.createElement('span');
-    badge.className = 'kind-badge';
-    badge.textContent = kindLabel(entry.kind);
-    meta.appendChild(badge);
-    if (entry.pinned) {
-      const pinTag = document.createElement('span');
-      pinTag.textContent = '已置顶';
-      meta.appendChild(pinTag);
-    } else if (!isImage && entry.content) {
-      const lenTag = document.createElement('span');
-      lenTag.textContent = `${entry.content.length} 字符`;
-      meta.appendChild(lenTag);
+  // 原地对齐节点顺序，已挂载且内容未变的行（尤其图片 <img>）不会被重建或重解码。
+  let cursor = listEl.firstChild;
+  for (const node of desired) {
+    if (cursor === node) {
+      cursor = cursor.nextSibling;
+    } else {
+      listEl.insertBefore(node, cursor);
     }
-    body.appendChild(meta);
-    row.appendChild(body);
-
-    if (!state.selectionMode) {
-      const actions = document.createElement('div');
-      actions.className = 'entry-actions';
-
-      if (isImage && isSafeImageSrc(entry.imageSrc) && !state.brokenImages[entry.id]) {
-        const viewBtn = document.createElement('button');
-        viewBtn.type = 'button';
-        viewBtn.className = 'icon-btn';
-        viewBtn.title = '查看大图预览';
-        viewBtn.setAttribute('aria-label', '查看大图预览');
-        viewBtn.innerHTML = ICON_EYE_SVG;
-        viewBtn.addEventListener('click', (event) => {
-          event.stopPropagation();
-          void openImagePreview(entry);
-        });
-        actions.appendChild(viewBtn);
-      }
-
-      const pinBtn = document.createElement('button');
-      pinBtn.type = 'button';
-      pinBtn.className = `icon-btn${entry.pinned ? ' pinned' : ''}`;
-      pinBtn.title = entry.pinned ? '取消星标置顶' : '星标置顶';
-      pinBtn.setAttribute('aria-label', pinBtn.title);
-      pinBtn.innerHTML = ICON_STAR_SVG;
-      pinBtn.addEventListener('click', (event) => {
-        event.stopPropagation();
-        void togglePinEntry(entry);
-      });
-      actions.appendChild(pinBtn);
-
-      const delBtn = document.createElement('button');
-      delBtn.type = 'button';
-      delBtn.className = 'icon-btn danger';
-      delBtn.title = '删除此记录';
-      delBtn.setAttribute('aria-label', '删除此记录');
-      delBtn.innerHTML = ICON_TRASH_SVG;
-      delBtn.addEventListener('click', (event) => {
-        event.stopPropagation();
-        void deleteEntry(entry);
-      });
-      actions.appendChild(delBtn);
-
-      row.appendChild(actions);
-    }
-
-    listEl.appendChild(row);
+  }
+  while (cursor) {
+    const next = cursor.nextSibling;
+    listEl.removeChild(cursor);
+    cursor = next;
   }
 }
 

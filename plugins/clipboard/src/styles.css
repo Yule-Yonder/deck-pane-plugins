@@ -310,6 +310,8 @@ body {
   background: var(--td-item-bg);
   border: 1px solid var(--cb-surface-border);
   cursor: pointer;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 56px;
   transition: border-color 0.15s ease, background 0.15s ease;
 }
 
