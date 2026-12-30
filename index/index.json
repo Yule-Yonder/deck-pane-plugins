@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "generatedAt": "2026-12-30T02:32:20.940Z",
+  "generatedAt": "2026-12-30T03:09:02.025Z",
   "generator": "deck-pane-plugins",
   "tags": [
     {
@@ -143,8 +143,22 @@
       },
       "hasBusContract": false,
       "hostRequires": ">=2.5.0",
-      "defaultVersion": "1.0.0",
+      "defaultVersion": "1.0.1",
       "versions": [
+        {
+          "version": "1.0.1",
+          "publishedAt": "2026-12-30T02:59:18.682Z",
+          "integrity": "sha512-kNTB7A1hBOdIbDhtMVQOAKw343C8RxNoQc8sFM5GfslPdx0qpAb28Awhj/5HEp2IMYPdFYLq3kjadzSDfOv91w==",
+          "tarball": "https://registry.npmjs.org/@deckpane/amber-orbit/-/amber-orbit-1.0.1.tgz",
+          "deprecated": false,
+          "permissions": [
+            "fs.read",
+            "shell.launch",
+            "workspace.read",
+            "workspace.write"
+          ],
+          "pluginId": "custom.amber-orbit"
+        },
         {
           "version": "1.0.0",
           "publishedAt": "2026-12-30T02:13:02.515Z",
@@ -458,8 +472,21 @@
       },
       "hasBusContract": true,
       "hostRequires": ">=2.2.0",
-      "defaultVersion": "2.0.0",
+      "defaultVersion": "2.0.1",
       "versions": [
+        {
+          "version": "2.0.1",
+          "publishedAt": "2026-12-29T06:59:08.396Z",
+          "integrity": "sha512-Vls1pDz+hMLYcIp6t5NLZSu1NIVBCWBDs27Z1tl5Ce3UV+6Tv1dQr4W8/ea2EVxaVky8W+jK49AoCoRqqa9umA==",
+          "tarball": "https://registry.npmjs.org/@deckpane/plugin-clipboard/-/plugin-clipboard-2.0.1.tgz",
+          "deprecated": false,
+          "permissions": [
+            "clipboard.read",
+            "clipboard.write",
+            "url.open"
+          ],
+          "pluginId": "builtin.clipboard"
+        },
         {
           "version": "2.0.0",
           "publishedAt": "2026-12-22T09:30:26.667Z",
