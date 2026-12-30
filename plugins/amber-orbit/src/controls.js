@@ -152,16 +152,16 @@ function drawPanel() {
 
 // 整理时点击候选项切换选中状态，重新选中会排到最后。
 function edit(isDock) {
-  if (moving) return;
-  if (expanded) {
-    if (isDock) showNote('直接拖动图标到 Dock 添加，或右键 Dock 图标移除');
+  if (isDock) {
+    if (typeof toggleDockEditor === 'function') toggleDockEditor();
     return;
   }
+  if (moving || expanded) return;
   if (!opened) openScene();
   const rows = spaces[active].rows;
   if (openRow < 0) openRow = 0;
   const row = rows[openRow];
-  const items = isDock ? pins : row.items;
+  const items = row.items;
   const available = unique([...items, ...library()]);
   editor.hidden = false;
   editor.innerHTML = '<header><strong></strong><button class="finish">完成</button></header>' +
@@ -171,16 +171,14 @@ function edit(isDock) {
   const filter = q('.filter'), results = q('.results');
   q('.finish').onclick = drawPanel;
   function toggle(item) {
-    const index = items.findIndex(x => idOf(x) === idOf(item));
-    if (index < 0 && isDock && items.length >= 8) return showNote('Dock 最多 8 项，请先取消一项');
-    toggleItem(items, item, isDock ? null : row);
-    if (isDock) { manualPins = true; drawDock(); }
-    if (!isDock) { invalidatePanelCache([active]); void prepareFaces(); }
+    toggleItem(items, item, row);
+    invalidatePanelCache([active]);
+    void prepareFaces();
     persist();
     refresh();
   }
   function refresh() {
-    q('.editor strong').textContent = (isDock ? 'Dock' : row.title) + ' · ' + items.length + (isDock ? ' / 8' : ' 项');
+    q('.editor strong').textContent = row.title + ' · ' + items.length + ' 项';
     const scroll = results.scrollTop;
     results.replaceChildren();
     for (const item of available) {
@@ -292,6 +290,7 @@ q('.newFace').onclick=e=>{
  if(!addMenu){createSpace();return}
  if(typeof closeSettingsMenu==='function')closeSettingsMenu();
  const open=!addMenu.hidden;
+ if(!open && typeof closeDockEditor==='function')closeDockEditor();
  addMenu.hidden=open;
  q('.newFace').setAttribute('aria-expanded',String(!open));
  reportSlots();
@@ -703,11 +702,17 @@ function drawDock() {
     return b;
   });
   if (apps.length < 8) {
-    const addPin = button('＋', 'pin-add', () => edit(true));
+    const addPin = button('＋', 'pin-add', e => {
+      e.stopPropagation();
+      if (typeof toggleDockEditor === 'function') toggleDockEditor();
+    });
     addPin.title = '添加或管理 Dock（也可直接拖图标到此）';
     addPin.setAttribute('aria-label', '添加或管理 Dock');
+    addPin.setAttribute('aria-expanded', String(typeof isDockEditorOpen === 'function' && isDockEditorOpen()));
+    if (typeof isDockEditorOpen === 'function' && isDockEditorOpen()) addPin.classList.add('active');
     dock.append(addPin);
   }
+  if (typeof positionDockEditor === 'function') positionDockEditor();
   hitRegion();
 }
 function hover(pos){

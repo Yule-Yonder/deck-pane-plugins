@@ -98,7 +98,8 @@ function hitRegion() {
   reporting = requestAnimationFrame(() => {
     reporting = 0;
     const searchOpenNow = typeof isWorkspaceSearchOpen === 'function' && isWorkspaceSearchOpen();
-    const { x, y, width, height } = (opened || searchOpenNow ? host : dock).getBoundingClientRect();
+    const dockEditorOpenNow = typeof isDockEditorOpen === 'function' && isDockEditorOpen();
+    const { x, y, width, height } = (opened || searchOpenNow || dockEditorOpenNow ? host : dock).getBoundingClientRect();
     if (!width || !height || suspended) return;
     const radius = parseFloat(getComputedStyle(dock).borderRadius) || 0;
     const shapes = [opened ? {kind:'rect',x,y,width,height} : {kind:'roundedRect',x,y,width,height,radius}];
@@ -257,7 +258,9 @@ function reportSlots(fastScroll = false) {
     if (openSettingsMenuEl && !openSettingsMenuEl.hidden) pushOccluder(openSettingsMenuEl);
     const openSearchPanelEl = document.querySelector('#orbital-dice .searchPanel');
     if (openSearchPanelEl && !openSearchPanelEl.hidden) pushOccluder(openSearchPanelEl);
-    if (typeof editor !== 'undefined' && editor && !editor.hidden) pushOccluder(editor);
+    const openDockEditorEl = document.querySelector('#orbital-dice .dockEditor');
+    if (openDockEditorEl && !openDockEditorEl.hidden) pushOccluder(openDockEditorEl);
+    if (typeof editor !== 'undefined' && editor && !editor.hidden && !expanded && !pane.classList.contains('cardActive')) pushOccluder(editor);
   }
   const structureSig = JSON.stringify({
     slots: slots.map(s => [s.cardId, s.width, s.height, s.expanded, !!s.frameless, s.ordinal || '']),

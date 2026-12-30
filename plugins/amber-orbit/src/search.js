@@ -281,6 +281,7 @@ function openWorkspaceSearch() {
   if (typeof closeSettingsMenu === 'function') closeSettingsMenu();
   if (typeof closeAddMenu === 'function') closeAddMenu();
   if (typeof closeChooseMenu === 'function') closeChooseMenu();
+  if (typeof closeDockEditor === 'function') closeDockEditor();
   if (settingsDialog.open || confirmDialog.open) return;
   searchActiveIdx = 0;
   searchOverlay.hidden = false;

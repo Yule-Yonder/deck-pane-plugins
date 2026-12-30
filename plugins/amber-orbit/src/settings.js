@@ -27,6 +27,7 @@ if(settingsToggle){
   e.stopPropagation();
   if(!settingsMenu){openPreferences();return}
   if(typeof closeAddMenu==='function')closeAddMenu();
+  if(typeof closeDockEditor==='function')closeDockEditor();
   const open=!settingsMenu.hidden;
   settingsMenu.hidden=open;
   settingsToggle.setAttribute('aria-expanded',String(!open));

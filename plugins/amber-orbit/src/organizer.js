@@ -188,6 +188,7 @@ function consumeDesktop(){
     if(affected.length)void prepareFaces(affected);
   }
   refreshCandidates?.();
+  if (typeof dockEditorRefresh === 'function') dockEditorRefresh();
 }
 host.addEventListener('entrydragend',consumeDesktop);
 

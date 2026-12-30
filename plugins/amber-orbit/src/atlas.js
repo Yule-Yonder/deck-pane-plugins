@@ -354,6 +354,7 @@ add.onclick=()=>transformAtlas(!expanded,expanded?picked:activeFaceIndex());
 host.onkeydown=e=>{
  if(moving||settingsDialog.open||confirmDialog.open)return;
  if(typeof isWorkspaceSearchOpen==='function'&&isWorkspaceSearchOpen())return;
+ if(typeof isDockEditorOpen==='function'&&isDockEditorOpen())return;
  if(e.key==='Escape'&&typeof settingsMenu!=='undefined'&&settingsMenu&&!settingsMenu.hidden){
   e.preventDefault();
   closeSettingsMenu();

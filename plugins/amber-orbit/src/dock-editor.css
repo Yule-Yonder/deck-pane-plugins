@@ -1,0 +1,37 @@
+/* Dock 固定入口独立锚定浮层：挂在 #orbital-dice 根节点，直接从底部「＋」正上方长出。 */
+#orbital-dice .dockEditor{position:fixed;left:0;bottom:84px;width:min(380px,92vw);max-height:min(420px,56vh);display:flex;flex-direction:column;gap:10px;padding:14px 16px;border-radius:18px;border:1px solid var(--td-card-border);background:linear-gradient(150deg,var(--td-amber-option),var(--td-amber-stage));box-shadow:0 18px 48px var(--td-amber-panel-shadow),0 2px 8px var(--td-amber-switcher-shadow);color:var(--paper);font-size:13px;z-index:45}
+#orbital-dice .dockEditor[hidden]{display:none}
+#orbital-dice[data-palette=alpine] .dockEditor{border-radius:18px 4px;border-top:3px solid var(--scene-second,var(--td-accent))}
+#orbital-dice[data-palette=neon] .dockEditor{border-radius:6px;border-color:var(--pale)}
+#orbital-dice[data-palette=candy] .dockEditor{border:3px solid var(--td-amber-badge-top);border-radius:26px}
+#orbital-dice .dockEditorCaret{position:absolute;left:var(--caret-x,50%);bottom:-7px;width:12px;height:12px;transform:translateX(-50%) rotate(45deg);background:var(--td-amber-stage);border-right:1px solid var(--td-card-border);border-bottom:1px solid var(--td-card-border);pointer-events:none}
+#orbital-dice[data-palette=neon] .dockEditorCaret{border-right-color:var(--pale);border-bottom-color:var(--pale)}
+#orbital-dice[data-palette=candy] .dockEditorCaret{bottom:-9px;border-right:3px solid var(--td-amber-badge-top);border-bottom:3px solid var(--td-amber-badge-top)}
+#orbital-dice .dockEditorHead{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:none}
+#orbital-dice .dockEditorTitle{display:flex;align-items:center;gap:8px;min-width:0}
+#orbital-dice .dockEditorTitle strong{font-size:15px;font-weight:700;letter-spacing:.3px}
+#orbital-dice .dockEditorCount{font-size:11px;font-family:var(--td-font-mono,ui-monospace,monospace);padding:1px 7px;border-radius:999px;background:var(--wash);border:1px solid var(--rim);color:var(--pale2)}
+#orbital-dice .dockEditorDone{font-size:12px;font-weight:600;color:var(--td-accent);padding:4px 10px;border-radius:8px;background:var(--wash);min-height:28px;cursor:pointer}
+#orbital-dice .dockEditorDone:hover{filter:brightness(1.06)}
+#orbital-dice .dockEditorFilter{flex:none;height:34px;padding:0 11px;border-radius:10px;border:1px solid var(--rim);background:var(--wash);color:var(--paper);font-size:12px;user-select:text}
+#orbital-dice .dockEditorFilter::placeholder{color:var(--pale2);opacity:.85}
+#orbital-dice .dockEditorFilter:focus{outline:2px solid color-mix(in srgb,var(--td-accent) 32%,transparent);border-color:var(--td-accent)}
+#orbital-dice .dockEditorResults{flex:1;min-height:80px;max-height:232px;overflow:auto;display:flex;flex-direction:column;gap:4px;padding-right:2px;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--td-amber-scrollbar) transparent}
+#orbital-dice .dockEditorEmpty{padding:22px 12px;text-align:center;color:var(--pale2);font-size:12px;line-height:1.6}
+#orbital-dice .dockEditorOption{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;flex:none;padding:6px 10px;border-radius:10px;border:1px solid transparent;background:transparent;color:var(--paper);text-align:left;cursor:pointer;transition:background .12s,border-color .12s}
+#orbital-dice .dockEditorOption:hover{background:var(--wash)}
+#orbital-dice .dockEditorOption[aria-pressed=true]{background:color-mix(in srgb,var(--td-accent) 13%,transparent);border-color:color-mix(in srgb,var(--td-accent) 30%,transparent)}
+#orbital-dice .dockEditorOption .ico,#orbital-dice .dockEditorOption img,#orbital-dice .dockEditorOption svg{width:24px;height:24px;flex:none;object-fit:contain;border-radius:6px;display:grid;place-items:center;font-size:12px;font-weight:700;box-shadow:0 1px 2px var(--td-amber-icon-shadow)}
+#orbital-dice .dockEditorOption img.ico{box-shadow:none;border-radius:0}
+#orbital-dice .dockEditorOption span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12.5px}
+#orbital-dice .dockEditorOption[aria-pressed=true] span{font-weight:600}
+#orbital-dice .dockEditorOption small{flex:none;font-size:11px;font-weight:600;font-family:var(--td-font-mono,ui-monospace,monospace);color:var(--pale2)}
+#orbital-dice .dockEditorOption[aria-pressed=true] small{color:var(--td-accent)}
+#orbital-dice .dockEditorManual{flex:none;display:flex;align-items:center;gap:6px;padding-top:8px;border-top:1px solid var(--rim)}
+#orbital-dice .dockEditorManual input[type=text]{flex:1;min-width:0;height:32px;padding:0 9px;border-radius:9px;border:1px solid var(--rim);background:var(--wash);color:var(--paper);font-size:11.5px;user-select:text}
+#orbital-dice .dockEditorManual input[type=text]::placeholder{color:var(--pale2);opacity:.85}
+#orbital-dice .dockEditorManual label{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--pale2);white-space:nowrap;cursor:pointer}
+#orbital-dice .dockEditorManual input[type=checkbox]{width:13px;height:13px;appearance:auto;accent-color:var(--td-accent);margin:0}
+#orbital-dice .dockEditorManual button{flex:none;height:32px;padding:0 12px;border-radius:9px;background:var(--td-accent);color:var(--td-on-accent);font-size:12px;font-weight:600;cursor:pointer}
+#orbital-dice .dockEditorManual button:hover{filter:brightness(1.08)}
+#orbital-dice .dock .pin-add.active,#orbital-dice .dock .pin-add[aria-expanded=true]{background:var(--td-accent);color:var(--td-on-accent);border-radius:12px}
