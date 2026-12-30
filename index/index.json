@@ -1,6 +1,6 @@
 {
   "format": 1,
-  "generatedAt": "2026-12-30T03:09:02.025Z",
+  "generatedAt": "2026-12-30T09:18:48.610Z",
   "generator": "deck-pane-plugins",
   "tags": [
     {
@@ -143,22 +143,8 @@
       },
       "hasBusContract": false,
       "hostRequires": ">=2.5.0",
-      "defaultVersion": "1.0.1",
+      "defaultVersion": "1.0.0",
       "versions": [
-        {
-          "version": "1.0.1",
-          "publishedAt": "2026-12-30T02:59:18.682Z",
-          "integrity": "sha512-kNTB7A1hBOdIbDhtMVQOAKw343C8RxNoQc8sFM5GfslPdx0qpAb28Awhj/5HEp2IMYPdFYLq3kjadzSDfOv91w==",
-          "tarball": "https://registry.npmjs.org/@deckpane/amber-orbit/-/amber-orbit-1.0.1.tgz",
-          "deprecated": false,
-          "permissions": [
-            "fs.read",
-            "shell.launch",
-            "workspace.read",
-            "workspace.write"
-          ],
-          "pluginId": "custom.amber-orbit"
-        },
         {
           "version": "1.0.0",
           "publishedAt": "2026-12-30T02:13:02.515Z",
