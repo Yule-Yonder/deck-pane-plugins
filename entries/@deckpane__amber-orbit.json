@@ -1,0 +1,28 @@
+{
+  "name": "@deckpane/amber-orbit",
+  "npmMaintainer": "lylyuanliang",
+  "repository": "https://github.com/lylyuanliang/deck-pane-plugins/tree/main/plugins/amber-orbit",
+  "title": {
+    "zh": "琥珀 · 多面工作区",
+    "en": "Amber Orbit"
+  },
+  "description": {
+    "zh": "八种导航模型、独立场景主题与常用软件 Dock",
+    "en": "Amber Orbit plugin for Deck Pane."
+  },
+  "tags": [
+    "theme"
+  ],
+  "keywords": [
+    "deckpane-plugin",
+    "theme",
+    "workspace",
+    "amber",
+    "orbit",
+    "deckpane"
+  ],
+  "license": "MIT",
+  "author": "Yule-Yonder",
+  "approvedFrom": "1.0.0",
+  "updatePolicy": "auto-patch"
+}
