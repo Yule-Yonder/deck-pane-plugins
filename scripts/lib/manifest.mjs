@@ -1,6 +1,7 @@
 // 插件清单校验：规则与宿主 src-tauri/src/plugins/manifest.rs 对齐
 
 import { ALLOWED_PERMISSIONS, API_VERSION } from './catalog.mjs';
+import { validateWorkspaceLayouts } from './workspace-layouts.mjs';
 
 const ID_PATTERN = /^[a-z0-9][a-z0-9._-]{1,63}$/;
 
@@ -41,7 +42,7 @@ export function validateManifest(manifest) {
 
   const contributes = manifest.contributes;
   if (!contributes || typeof contributes !== 'object') {
-    errors.push('contributes 必须是对象，至少包含 themes 或 cardTypes');
+    errors.push('contributes 必须是对象，至少包含一项插件贡献');
   }
 
   const themes = Array.isArray(contributes?.themes) ? contributes.themes : [];
@@ -111,9 +112,10 @@ export function validateManifest(manifest) {
     }
   });
 
-  if (themes.length === 0 && cardTypes.length === 0 && !orb) {
+  const workspaceLayouts = validateWorkspaceLayouts(manifest, themes, cardTypes, errors);
+  if (themes.length === 0 && cardTypes.length === 0 && !orb && !workspaceLayouts) {
     errors.push(
-      'contributes 里既没有 themes、cardTypes 也没有 orb，这个包不会给宿主带来任何东西',
+      'contributes 里缺少 themes、cardTypes、workspaceLayouts 或 orb，宿主无法加载插件能力',
     );
   }
 
@@ -129,6 +131,7 @@ export function validateManifest(manifest) {
       contributes: {
         themes: themes.length,
         cardTypes: cardTypes.length,
+        ...(workspaceLayouts ? { workspaceLayouts } : {}),
         // 悬浮球皮肤要么 0 要么 1（契约里 contributes.orb 是单个对象）
         orb: orb && typeof orb === 'object' && !Array.isArray(orb) ? 1 : 0,
       },

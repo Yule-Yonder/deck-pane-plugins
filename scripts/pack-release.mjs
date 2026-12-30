@@ -22,7 +22,9 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { fetchVersionManifest } from './lib/registry.mjs';
+import { isDeepStrictEqual } from 'node:util';
+import { fetchVersionManifest, readPackage, readTarGz } from './lib/registry.mjs';
+import { validateManifest } from './lib/manifest.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const argv = process.argv.slice(2);
@@ -139,6 +141,20 @@ async function main() {
       problems.push(`${entry.name}：产物 ${path.basename(tarball)} 是空文件`);
       continue;
     }
+    if (manifest.contributes?.workspaceLayouts !== undefined ||
+        manifest.contributes?.themes?.some(theme => theme?.workspace?.layout)) {
+      try {
+        const pkg = readPackage(readTarGz(fs.readFileSync(tarball)));
+        const { errors } = validateManifest(pkg.manifest);
+        if (errors.length) throw new Error(errors.join('；'));
+        if (!isDeepStrictEqual(pkg.manifest.contributes?.workspaceLayouts, manifest.contributes?.workspaceLayouts)) {
+          throw new Error('发布物与源码的工作区布局清单不一致');
+        }
+      } catch (error) {
+        problems.push(`${entry.name}：工作区布局包校验失败（${error.message}）`);
+        continue;
+      }
+    }
 
     // 版本必须已经在 npm 上，用户才可能用 npm/市场两种方式装到同一个版本
     if (!SKIP_NPM_CHECK) {
@@ -152,7 +168,7 @@ async function main() {
     }
 
     const capabilities = [];
-    if (manifest.contributes?.themes?.length) capabilities.push('theme');
+    if (manifest.contributes?.themes?.length || manifest.contributes?.workspaceLayouts?.length) capabilities.push('theme');
     if (manifest.contributes?.cardTypes?.length) capabilities.push('card');
     if (manifest.contributes?.orb) capabilities.push('orb');
 

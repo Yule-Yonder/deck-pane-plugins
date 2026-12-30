@@ -2,6 +2,7 @@
 
 import crypto from 'node:crypto';
 import zlib from 'node:zlib';
+import { validateWorkspaceAssets } from './workspace-layouts.mjs';
 
 const DEFAULT_REGISTRY = 'https://registry.npmjs.org';
 
@@ -171,6 +172,8 @@ export function readPackage(files) {
   const unpackedBytes = [...files.values()].reduce((sum, buf) => sum + buf.length, 0);
   const pkgJsonEntry = files.get('package/package.json');
   const pkgJson = pkgJsonEntry ? JSON.parse(pkgJsonEntry.toString('utf8')) : {};
+  const assets = validateWorkspaceAssets(manifest, pkgJson, { files });
+  if (assets.errors.length) throw new Error(assets.errors.join('；'));
   const hasImage = [...files.keys()].some((p) => /^package\/icon\.(png|jpg|jpeg|webp)$/i.test(p));
 
   return { manifest, unpackedBytes, pkgJson, hasImage, fileCount: files.size };

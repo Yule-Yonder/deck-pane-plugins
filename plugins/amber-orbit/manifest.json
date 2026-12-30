@@ -1,0 +1,114 @@
+{
+  "apiVersion": "1.0",
+  "id": "custom.amber-orbit",
+  "name": "琥珀 · 多面工作区",
+  "author": "Yule-Yonder",
+  "version": "1.0.0",
+  "minAppVersion": "2.5.0",
+  "permissions": [
+    "fs.read",
+    "shell.launch",
+    "workspace.read",
+    "workspace.write"
+  ],
+  "contributes": {
+    "themes": [
+      {
+        "id": "amber-orbit",
+        "name": "琥珀暮色 · 多面工作区",
+        "tokens": "themes/amber.json",
+        "css": "themes/amber.css",
+        "chrome": {
+          "kind": "orb"
+        },
+        "ambient": {
+          "clock": false,
+          "scrim": false
+        },
+        "workspace": {
+          "layout": {
+            "layoutId": "custom.amber-orbit",
+            "config": {
+              "palette": "amber"
+            }
+          }
+        }
+      },
+      {
+        "id": "amber-neon",
+        "name": "赛博夜航 · 多面工作区",
+        "tokens": "themes/neon.json",
+        "css": "themes/amber.css",
+        "chrome": {
+          "kind": "orb"
+        },
+        "ambient": {
+          "clock": false,
+          "scrim": false
+        },
+        "workspace": {
+          "layout": {
+            "layoutId": "custom.amber-orbit",
+            "config": {
+              "palette": "neon"
+            }
+          }
+        }
+      },
+      {
+        "id": "amber-candy",
+        "name": "奶糖星球 · 多面工作区",
+        "tokens": "themes/candy.json",
+        "css": "themes/amber.css",
+        "chrome": {
+          "kind": "orb"
+        },
+        "ambient": {
+          "clock": false,
+          "scrim": false
+        },
+        "workspace": {
+          "layout": {
+            "layoutId": "custom.amber-orbit",
+            "config": {
+              "palette": "candy"
+            }
+          }
+        }
+      },
+      {
+        "id": "amber-alpine",
+        "name": "晴川山居 · 多面工作区",
+        "tokens": "themes/alpine.json",
+        "css": "themes/amber.css",
+        "chrome": {
+          "kind": "orb"
+        },
+        "ambient": {
+          "clock": false,
+          "scrim": false
+        },
+        "workspace": {
+          "layout": {
+            "layoutId": "custom.amber-orbit",
+            "config": {
+              "palette": "alpine"
+            }
+          }
+        }
+      }
+    ],
+    "workspaceLayouts": [
+      {
+        "layoutId": "custom.amber-orbit",
+        "name": "琥珀 · 多面工作区",
+        "apiVersion": 1,
+        "rendering": "sandbox",
+        "entry": "dist/index.html",
+        "replaces": [
+          "desktop-organizer"
+        ]
+      }
+    ]
+  }
+}
