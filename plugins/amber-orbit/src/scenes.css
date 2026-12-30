@@ -20,8 +20,6 @@
 #orbital-dice.scenic .app:hover:before{content:"";position:absolute;inset:auto 29% -4px;height:3px;background:var(--scene-shine);border-radius:10px;box-shadow:0 0 9px var(--scene-shine)}
 #orbital-dice.scenic .dock{box-shadow:inset 0 1px var(--td-amber-dock-rim),0 3px var(--td-amber-dock-base),0 10px 24px var(--td-amber-dock-shadow)}
 #orbital-dice.scenic .settings .prefTitle{color:var(--paper)}
-#orbital-dice.scenic .settings .prefToggle input:not(:checked){background:var(--td-amber-atlas-subtle)}
-#orbital-dice.scenic .settings .prefToggle input:before{background:var(--td-on-accent)}
 #orbital-dice.scenic .editor input::placeholder{opacity:1}
 #orbital-dice.scenic .sheet.entryTarget{outline-width:3px;box-shadow:inset 0 0 0 7px var(--rim)}
 #orbital-dice.scenic .settings .swatch[aria-pressed=true]{background:var(--td-amber-atlas-list-hover)}
