@@ -30,10 +30,15 @@ export function versionUrl(name, version) {
  * 拉包文档（packument）。需要 `time`（发布时间）所以默认用完整版；
  * abbreviated=true 体积更小但不含 time，只适合只关心版本号的场景。
  */
-export async function fetchPackument(name, { abbreviated = false, timeoutMs = 20000 } = {}) {
-  const res = await fetch(packumentUrl(name), {
+export async function fetchPackument(
+  name,
+  { abbreviated = false, timeoutMs = 20000, cacheBust = false } = {},
+) {
+  const url = cacheBust ? `${packumentUrl(name)}?_=${Date.now()}` : packumentUrl(name);
+  const res = await fetch(url, {
     headers: {
       accept: abbreviated ? 'application/vnd.npm.install-v1+json' : 'application/json',
+      ...(cacheBust ? { 'cache-control': 'no-cache' } : {}),
     },
     signal: AbortSignal.timeout(timeoutMs),
   });
@@ -76,9 +81,17 @@ export async function fetchPackumentResilient(name, { timeoutMs = 20000 } = {}) 
  *
  * 返回 null 表示该版本确实还没有（404）。
  */
-export async function fetchVersionManifest(name, version, { timeoutMs = 20000 } = {}) {
-  const res = await fetch(versionUrl(name, version), {
-    headers: { accept: 'application/json' },
+export async function fetchVersionManifest(
+  name,
+  version,
+  { timeoutMs = 20000, cacheBust = false } = {},
+) {
+  const url = cacheBust ? `${versionUrl(name, version)}?_=${Date.now()}` : versionUrl(name, version);
+  const res = await fetch(url, {
+    headers: {
+      accept: 'application/json',
+      ...(cacheBust ? { 'cache-control': 'no-cache' } : {}),
+    },
     signal: AbortSignal.timeout(timeoutMs),
   });
   if (res.status === 404) return null;

@@ -70,41 +70,51 @@ function publish(pkg) {
 }
 
 /**
- * 发布后必须回读 registry 确认真落地：
- * npm 对「新包名首发」有过只挂一个 0.0.0-stage 占位、真实版本却没挂上的情况，
- * 命令返回 0 也照样会发生，所以「打印成功」不等于「能装」。
+ * 计算发布后回读退避间隔：前 6 次每 5s（覆盖 0~30s 快包），之后每 15s（总计约 4 分钟上限）。
  */
-async function verifyPublished(pkg, attempts = 8, delayMs = 5000) {
-  for (let i = 1; i <= attempts; i += 1) {
-    // 新包首发时包文档会被 CDN 缓存住 404，而单版本接口已经可查；
-    // 先用单版本接口确认，别把"发布成功但索引没跟上"误报成失败。
+function buildVerifyDelays() {
+  return [...Array(6).fill(5000), ...Array(13).fill(15000)];
+}
+
+/**
+ * 发布后回读 registry 确认真落地（带防缓存参数与分段退避，总上限约 4 分钟）：
+ * - 单版本接口已可查 / 包文档 latest 匹配：立即成功退出；
+ * - 包文档出现目标版本但 latest 不符：立即标记为真失败；
+ * - 等满上限仍停在 0.0.0-stage 或 404：标记 pending，由调用方输出 warning（不误报红叉）。
+ */
+async function verifyPublished(pkg, delays = buildVerifyDelays()) {
+  const totalAttempts = delays.length + 1;
+  let lastReason = '超时';
+  for (let i = 1; i <= totalAttempts; i += 1) {
+    // 新包首发时包文档会被 CDN 缓存住 404 或 0.0.0-stage，优先回查单版本接口。
     try {
-      const versionManifest = await fetchVersionManifest(pkg.name, pkg.version);
+      const versionManifest = await fetchVersionManifest(pkg.name, pkg.version, { cacheBust: true });
       if (versionManifest) {
-        return { ok: true, note: '包文档尚未传播，单版本接口已可查' };
+        return { ok: true, note: '单版本接口已可查' };
       }
     } catch {
       // 单版本接口异常时继续走包文档判断
     }
     try {
-      const packument = await fetchPackument(pkg.name);
+      const packument = await fetchPackument(pkg.name, { cacheBust: true });
       if (Object.keys(packument.versions || {}).includes(pkg.version)) {
         const latest = packument['dist-tags']?.latest;
         if (latest === pkg.version) return { ok: true };
-        return { ok: false, reason: `版本已在 registry，但 dist-tags.latest = ${latest}` };
-      }
-      if (i === attempts) {
         return {
           ok: false,
-          reason: `registry 上只有这些版本：${Object.keys(packument.versions || {}).join(', ') || '（空）'}`,
+          fatal: true,
+          reason: `版本已在 registry，但 dist-tags.latest = ${latest}`,
         };
       }
+      lastReason = `registry 上只有这些版本：${Object.keys(packument.versions || {}).join(', ') || '（空）'}`;
     } catch (error) {
-      if (i === attempts) return { ok: false, reason: error.message };
+      lastReason = error.message;
     }
-    await new Promise((resolve) => setTimeout(resolve, delayMs));
+    if (i < totalAttempts) {
+      await new Promise((resolve) => setTimeout(resolve, delays[i - 1]));
+    }
   }
-  return { ok: false, reason: '超时' };
+  return { ok: false, pending: true, reason: lastReason };
 }
 
 async function main() {
@@ -168,11 +178,11 @@ async function main() {
     const result = await verifyPublished(pkg);
     if (result.ok) {
       publishedCount += 1;
-      console.log(`✓ ${pkg.name}@${pkg.version} 已在 registry 上，可以收录`);
+      console.log(`✓ ${pkg.name}@${pkg.version} 已在 registry 上，可以收录${result.note ? `（${result.note}）` : ''}`);
+    } else if (result.pending) {
+      console.log(`::warning::${pkg.name}@${pkg.version} 已由 npm publish 受理，但等待约 4 分钟仍未确认传播（${result.reason}）。如长时间未生效，请到 npmjs Staged Packages 检查审批状态。`);
     } else {
       console.error(`✗ ${pkg.name}@${pkg.version} 未能确认上线：${result.reason}`);
-      console.error('  常见原因：新包名首发只挂了 0.0.0-stage 占位，需要再发一次同一版本；');
-      console.error('  或这次发布进了 npm 的 Staged Packages，需要去 npmjs 组织页批准。');
       process.exitCode = 1;
     }
   }

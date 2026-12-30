@@ -12,6 +12,8 @@ on:
     branches: [main]
     paths:
       - 'plugins/**'
+      - 'scripts/sync-official-entries.mjs'
+      - '.github/workflows/npm-publish.yml'
   workflow_dispatch:
     inputs:
       dry_run:
@@ -26,7 +28,7 @@ on:
         type: string
 
 permissions:
-  contents: read
+  contents: write
   id-token: write
   actions: write
 
@@ -86,10 +88,25 @@ jobs:
             node scripts/publish-changed.mjs --yes --provenance "${ARGS[@]}"
           fi
 
-      - name: 触发市场索引重建（有新版本落地时）
-        if: ${{ inputs.dry_run != true && steps.publish.outputs.published_count != '' && steps.publish.outputs.published_count != '0' }}
+      - name: 自动补齐已发布官方插件的 entries/ 收录条目
+        id: sync_entries
+        if: ${{ inputs.dry_run != true }}
+        run: |
+          node scripts/sync-official-entries.mjs
+          git config user.name 'deck-pane-bot'
+          git config user.email 'bot@users.noreply.github.com'
+          git add -- entries/
+          if git diff --cached --quiet; then
+            echo "entries/ 无需更新"
+          else
+            git commit -m "chore(entries): 自动收录官方新插件"
+            git push
+          fi
+
+      - name: 触发市场索引重建（有新版本或新条目时）
+        if: ${{ inputs.dry_run != true && ((steps.publish.outputs.published_count != '' && steps.publish.outputs.published_count != '0') || (steps.sync_entries.outputs.new_entries_count != '' && steps.sync_entries.outputs.new_entries_count != '0')) }}
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          echo "已成功发布 ${{ steps.publish.outputs.published_count }} 个包，派发索引重建工作流..."
+          echo "已发布 ${{ steps.publish.outputs.published_count || 0 }} 个包，新增 ${{ steps.sync_entries.outputs.new_entries_count || 0 }} 条收录，派发索引重建工作流..."
           gh workflow run index-generate.yml --ref main
