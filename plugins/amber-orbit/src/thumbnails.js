@@ -1,6 +1,6 @@
 // 同一份图标供工作区、展开视图和骰面使用。每面只缓存一张位图。
 const thumbFaces = [], decoded = new Map();
-const contents = i => spaces[i].rows.flatMap(row => row.items);
+const contents = i => spaces[i] ? spaces[i].rows.flatMap(row => row.items) : [];
 const sourceOf = item => importedIcon(item) || iconCache.get(idOf(item));
 let loadRevision = 0;
 
@@ -99,9 +99,132 @@ function paintTexture(i){
   });
  }
 }
+// 方案 A：无框浮雕印刻——直接在宝石材质上绘制极简线性图标 + 金属渐变短标题 + 序号，无白贴纸底框。
+function drawEmbossedIcon(cx, kind, y, s, color, shadow) {
+ const draw = (dy, strokeColor) => {
+  cx.save();
+  cx.translate(0, y + dy);
+  cx.strokeStyle = strokeColor;
+  cx.fillStyle = strokeColor;
+  cx.lineWidth = s * .11;
+  cx.lineCap = 'round';
+  cx.lineJoin = 'round';
+  if (kind === 'card') {
+   cx.beginPath();
+   cx.roundRect(-s * .56, -s * .44, s * 1.12, s * .88, s * .18);
+   cx.stroke();
+   cx.beginPath();
+   cx.moveTo(-s * .56, -s * .14);
+   cx.lineTo(s * .56, -s * .14);
+   cx.stroke();
+   cx.beginPath();
+   cx.arc(-s * .28, -s * .29, s * .06, 0, Math.PI * 2);
+   cx.fill();
+  } else if (kind === 'lock') {
+   cx.beginPath();
+   cx.roundRect(-s * .42, -s * .08, s * .84, s * .62, s * .16);
+   cx.stroke();
+   cx.beginPath();
+   cx.arc(0, -s * .08, s * .26, Math.PI, 0);
+   cx.stroke();
+   cx.beginPath();
+   cx.arc(0, s * .22, s * .08, 0, Math.PI * 2);
+   cx.fill();
+  } else {
+   cx.setLineDash([s * .16, s * .14]);
+   cx.beginPath();
+   cx.moveTo(0, -s * .48);
+   cx.lineTo(s * .48, 0);
+   cx.lineTo(0, s * .48);
+   cx.lineTo(-s * .48, 0);
+   cx.closePath();
+   cx.stroke();
+   cx.setLineDash([]);
+   cx.beginPath();
+   cx.arc(0, 0, s * .09, 0, Math.PI * 2);
+   cx.fill();
+  }
+  cx.restore();
+ };
+ draw(2, shadow);
+ draw(0, color);
+}
+function drawEmbossedText(cx, text, y, font, maxW) {
+ cx.textAlign = 'center';
+ cx.textBaseline = 'middle';
+ cx.font = font;
+ cx.fillStyle = paint('number-shadow');
+ cx.fillText(text, 0, y + 2, maxW);
+ const g = typeof cx.createLinearGradient === 'function'
+  ? cx.createLinearGradient(0, y - 20, 0, y + 20)
+  : null;
+ if (g) {
+  g.addColorStop(0, paint('number-1'));
+  g.addColorStop(.55, paint('number-2'));
+  g.addColorStop(1, paint('number-3'));
+  cx.fillStyle = g;
+ } else {
+  cx.fillStyle = paint('number-2');
+ }
+ cx.fillText(text, 0, y, maxW);
+}
+function drawCardFaceGlyph(cx, card, i, r, z, onDie) {
+ cx.save();
+ cx.globalAlpha = onDie ? .86 + .14 * clamp(z * 1.45) : 1;
+ cx.scale(r / 100, r / 100);
+ const ink = paint('number-2'), shadow = paint('number-shadow');
+ drawEmbossedIcon(cx, card.privacy ? 'lock' : 'card', -34, 28, ink, shadow);
+ const chars = Array.from(String(card.title || '卡片').trim());
+ const shortTitle = chars.length > 4 ? chars.slice(0, 4).join('') : chars.join('');
+ const fs = shortTitle.length >= 4 ? 26 : shortTitle.length === 3 ? 30 : 34;
+ drawEmbossedText(cx, shortTitle, 6, '700 ' + fs + 'px "Microsoft YaHei", sans-serif', 112);
+ cx.save();
+ cx.globalAlpha *= .78;
+ cx.font = '600 16px Consolas, monospace';
+ cx.textAlign = 'center';
+ cx.textBaseline = 'middle';
+ cx.fillStyle = shadow;
+ cx.fillText(pad(i + 1), 0, 42);
+ cx.fillStyle = ink;
+ cx.fillText(pad(i + 1), 0, 40);
+ cx.restore();
+ cx.restore();
+}
+function drawEmptyFaceGlyph(cx, space, i, r, z, onDie) {
+ cx.save();
+ cx.globalAlpha = onDie ? .82 + .18 * clamp(z * 1.45) : 1;
+ cx.scale(r / 100, r / 100);
+ const ink = paint('number-2'), shadow = paint('number-shadow');
+ drawEmbossedIcon(cx, 'empty', -34, 28, ink, shadow);
+ const chars = Array.from(String(space?.name || '工作区').trim());
+ const shortTitle = chars.length > 4 ? chars.slice(0, 4).join('') : chars.join('');
+ const fs = shortTitle.length >= 4 ? 25 : shortTitle.length === 3 ? 29 : 32;
+ drawEmbossedText(cx, shortTitle, 6, '700 ' + fs + 'px "Microsoft YaHei", sans-serif', 112);
+ cx.save();
+ cx.globalAlpha *= .76;
+ cx.font = '600 15px Consolas, monospace';
+ cx.textAlign = 'center';
+ cx.textBaseline = 'middle';
+ cx.fillStyle = shadow;
+ cx.fillText(pad(i + 1), 0, 42);
+ cx.fillStyle = ink;
+ cx.fillText(pad(i + 1), 0, 40);
+ cx.restore();
+ cx.restore();
+}
 function drawFacePreview(cx,i,r,z,onDie){
+ // 严格统一：关闭缩略图（showPips=true）时所有面统一显示点数/数字；开启缩略图时所有面（含空工作区与卡片）统一显示缩略图。
+ if(showPips)return false;
+ const card = cardAtFace(i);
+ if(card){
+  drawCardFaceGlyph(cx,card,i,r,z,onDie);
+  return true;
+ }
  const surface=thumbFaces[i];
- if((onDie && showPips)||!surface)return false;
+ if(!surface){
+  drawEmptyFaceGlyph(cx,spaces[i],i,r,z,onDie);
+  return true;
+ }
  cx.save();cx.globalAlpha=.52+.48*clamp(z*1.5);
  cx.imageSmoothingQuality='high';
  cx.drawImage(surface,-r,-r,r*2,r*2);cx.restore();return true;

@@ -4,7 +4,14 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 
 const read = file => readFileSync(new URL('../'+file,import.meta.url),'utf8');
-const tokens = JSON.parse(read('themes/amber.json'));
+const internalTokens = Object.fromEntries(
+ read('src/internal-tokens.css')
+  .replace(/^:root\{|\}\s*$/g,'')
+  .split(';')
+  .filter(Boolean)
+  .map(pair => { const idx = pair.indexOf(':'); return [pair.slice(0, idx), pair.slice(idx + 1)]; })
+);
+const tokens = { ...internalTokens, ...JSON.parse(read('themes/amber.json')) };
 
 function paletteHarness(){
  const props=new Map(), ornament={};
@@ -57,4 +64,27 @@ test('切回经典配色会清理场景覆盖，未知值回退琥珀',()=>{
  assert.equal(host.dataset.palette,'amber');
  assert.ok(!props.has('--td-text-primary'));
  assert.ok(!props.has('--scene-second'));
+});
+
+test('palettes 兼容 CSS Color 4 空格斜杠格式，scenes 卡片底色保留宿主 --td-alpha',()=>{
+ const modernTokens = {
+  ...tokens,
+  '--td-card-bg': 'rgb(241 253 249 / 0.9)',
+  '--td-item-bg': 'rgb(0 105 94 / 0.08)',
+  '--td-card-border': 'rgb(0 105 94 / 0.22)',
+ };
+ const props=new Map(), ornament={};
+ const host={dataset:{},style:{
+  setProperty:(key,value)=>props.set(key,value),
+  removeProperty:key=>props.delete(key)
+ },classList:{toggle(){}}};
+ const base=Object.assign(Object.keys(modernTokens),{getPropertyValue:key=>modernTokens[key]});
+ const api=vm.runInNewContext(read('src/scenes.js')+'\n'+read('src/palettes.js')+';({applyPalette})',{
+  host,document:{createElementNS:()=>ornament},dial:{append(){}},
+  preferences:{},mesh:null,getComputedStyle:()=>base,refreshScenePalette(){}
+ });
+ api.applyPalette('tide');
+ assert.match(props.get('--td-card-bg'), /^rgba\(\d+,\d+,\d+,0\.9\)$/);
+ api.applyPalette('alpine');
+ assert.match(props.get('--td-card-bg'), /var\(--td-alpha/);
 });

@@ -1,5 +1,6 @@
 const host=document.getElementById('orbital-dice'),q=s=>host.querySelector(s),qa=s=>Array.from(host.querySelectorAll(s));
-const cv=q('canvas'),cx=cv.getContext('2d'),menu=q('select'),dock=q('.dock'),add=q('.add'),panel=q('.panel'),form=q('form'),input=q('input');
+const cv=q('canvas'),cx=cv.getContext('2d'),chooseWrap=q('.chooseWrap'),chooseBtn=q('.chooseBtn'),chooseMenu=q('.chooseMenu'),dock=q('.dock'),add=q('.add'),panel=q('.panel'),form=q('form'),input=q('input');
+const menu={value:''};
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const motion = () => !preferences.economy && !reducedMotion.matches && typeof cv.animate === 'function';
 let seed=2026;
@@ -15,7 +16,7 @@ q('.hills').innerHTML=["var(--td-amber-hill-1)","var(--td-amber-hill-2)","var(--
  return '<path d="'+path+'L1000 650Z" fill="'+color+'" opacity="'+(.44+i*.107)+'"/>'
 }).join('');
 let mesh,attitude,active=0,animation,drag,timer;
-const target = i => orientation(mesh, i);
+const target = i => orientation(mesh, Math.min(Math.max(0, i), mesh.faces.length - 1));
 const pips=[[],[[0,0]],[[-1,-1],[1,1]],[[-1,-1],[0,0],[1,1]],[[-1,-1],[1,1],[1,-1],[-1,1]],[[-1,-1],[1,1],[0,0],[1,-1],[-1,1]],[[-1,-1],[-1,0],[-1,1],[1,-1],[1,0],[1,1]]];
 const pigment={radius:24,zoom:1,duration:580,energy:1,inertia:1};
 const orbit=q('.orbit'),spark=q('.sparks'),tip=q('.focus-tip'),dial=q('.dial'),pane=q('.pane'),summon=q('.summon');
@@ -129,21 +130,17 @@ function paintPlate(cx,{d,u,v,i,r,flat},size,energy=0,light=unit([-.5,-.82,.55])
    if(currentScene===scenes.neon&&f===.853)cx.setLineDash([]);
   }
   cx.globalAlpha=1;
-  if(ht||energy>.32&&i===active){
+  if(ht||(!busy&&!drag&&energy>.32&&i===activeFaceIndex())){
    cx.lineWidth=.023*r;cx.strokeStyle=paint('focus');cx.shadowColor=paint('focus-glow');cx.shadowBlur=14;cx.stroke(rounded(flat,.866,currentScene?.corner??.11));cx.shadowBlur=0
   }
   if(drawFacePreview(cx,i,r,d[2],onDie)){
    cx.restore();
    return;
   }
-  if(i<6){
-   const w=i===0?.239:.147;
-   for(const [a,b] of pips[i+1])drawPip(cx,a*r*.424,b*r*.424,r*w,lx,ly)
-  }else{
-   cx.textAlign='center';cx.textBaseline='middle';
-   cx.scale(r/100,r/100);cx.font='bold 104px Georgia,serif';
-   cx.fillStyle=paint('number-shadow');cx.fillText(i+1,0,-1);cx.fillStyle=blend([0,-45],[0,45],[paint('number-1'),paint('number-2'),paint('number-3')]);cx.fillText(i+1,0,2)
-  }
+  // 所有骰面统一使用阿拉伯数字（不再将前 6 面画为圆点）
+  cx.textAlign='center';cx.textBaseline='middle';
+  cx.scale(r/100,r/100);cx.font='bold 104px Georgia,serif';
+  cx.fillStyle=paint('number-shadow');cx.fillText(i+1,0,-1);cx.fillStyle=blend([0,-45],[0,45],[paint('number-1'),paint('number-2'),paint('number-3')]);cx.fillText(i+1,0,2)
   cx.restore()
 }
 function render(zoom=1,lift=0,energy=0){
@@ -180,7 +177,7 @@ function schedule(){
   if(drag){
    const i=isDie()?closest(attitude):nearestModel();
    if(drag.tipIndex!==i){
-    drag.tipIndex=i;tip.textContent=pad(i+1)+' · '+spaces[i].name;tip.hidden=false;
+    drag.tipIndex=i;tip.textContent=faceLabel(i);tip.hidden=false;
    }
   }
   render(drag?1.02:1,drag?.035:0,drag?.66:0);
@@ -241,7 +238,7 @@ function reveal(big=false){
  fx(pane,[{transform:'perspective(800px) translate3d('+(big?-78:-24)+'px,6px,-55px) rotateY(-12deg)',opacity:.1},{transform:'perspective(800px) translate3d(0,0,0) rotateY(0)',opacity:1}],big?520:350);
  const id = sceneId;
  pane.classList.remove('sheen');requestAnimationFrame(()=>{if (id === sceneId && motion()) pane.classList.add('sheen')});
- qa('.panel .entry,.panel .strip,.panel .detail,.panel .empty').slice(0, 24).forEach((el,i)=>fx(el,[{opacity:0,transform:'translateY(14px) scale(.86)'},{opacity:1,transform:'translateY(0) scale(1)'}],330,45+i*23))
+ qa('.panel .entry,.panel .strip,.panel .detail,.panel .empty').slice(0, 24).forEach((el,i)=>fx(el,[{opacity:0,transform:'translateY(10px) scale(.92)'},{opacity:1,transform:'translateY(0) scale(1)'}],180,16+i*8))
 }
 function slerp(a,b,t){
  let c=a.reduce((s,x,i)=>s+x*b[i],0);
@@ -259,8 +256,9 @@ function pauseScene() {
  host.getAnimations({subtree:true}).forEach(animation => animation.cancel());
  q('.layout').classList.toggle('off', !opened);
  if (mesh) {
-  modelPosition=active;
-  attitude = target(active);
+  const fi = activeFaceIndex();
+  modelPosition=fi;
+  attitude = target(fi);
   if (opened) render();
  }
 }
@@ -279,8 +277,8 @@ function stop(){
 function settle(kind='turn',velocity=[0,0]){
  stop();
  if(!isDie())return settleModel(kind);
- const id=sceneId,from=attitude,end=target(active),intro=kind==='intro',grow=kind==='grow',fast=kind==='flick';
- const start=performance.now(),ms=pigment.duration*(intro?1.7:grow?1.43:fast?1.15:.9);
+ const id=sceneId,from=attitude,end=target(activeFaceIndex()),intro=kind==='intro',grow=kind==='grow',fast=kind==='flick';
+ const start=performance.now(),ms=pigment.duration*(intro?1.35:grow?1.15:fast?.9:.62);
  if(rm()){attitude=end;render();return}
  opening=intro;busy=true;orbit.classList.add('hot');
  let stage=0;
@@ -311,7 +309,7 @@ function settle(kind='turn',velocity=[0,0]){
   if(grow&&prior&&t<.42)mesh=prior;
   render(z,(intro?.072:.047)*kick+bounce,Math.sin(t*PI)*pigment.energy);
   mesh=next;
-  if(t>=.45&&stage===0){stage=1;reveal(intro||grow)}
+  if(t>=.16&&stage===0){stage=1;reveal(intro||grow)}
   if(t>=.74&&stage===1){stage=2;pulse(intro||grow)}
   if(t<1)animation=requestAnimationFrame(frame);
   else{busy=false;opening=false;orbit.classList.remove('hot');shine=0;attitude=end;render();prior=null}

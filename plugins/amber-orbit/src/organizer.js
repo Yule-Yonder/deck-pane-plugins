@@ -99,6 +99,56 @@ function onDesktopChange(payload) {
   queuedDesktop={shortcuts:payload.shortcuts,renames:[...(queuedDesktop?.renames||[]),...renames]};
   consumeDesktop();
 }
+// 默认按文件类型精准归入内置 4 个扁平分区（应用与快捷方式 / 桌面文件夹 / 桌面文件 / 临时空间）。
+function smartSpaceIndex(item) {
+  const kind = desktopKind(item);
+  const byName = name => spaces.findIndex(s => s.name === name);
+  if (kind === 'folder') {
+    const i = byName('桌面文件夹');
+    if (i >= 0) return i;
+  }
+  if (kind === 'app') {
+    const i = byName('应用与快捷方式');
+    if (i >= 0) return i;
+  }
+  const fileIdx = byName('桌面文件');
+  if (fileIdx >= 0) return fileIdx;
+  const tempIdx = byName('临时空间');
+  if (tempIdx >= 0) return tempIdx;
+  return 0;
+}
+function smartClassifyDesktop(items) {
+  if (readOnly || !items.length) return 0;
+  const placed = new Set();
+  for (const s of spaces) {
+    for (const r of s.rows) {
+      for (const it of r.items) {
+        if (!it.cardId && it.path) placed.add(idOf(it));
+      }
+    }
+  }
+  let added = 0;
+  const touched = new Set();
+  for (const item of items) {
+    const key = idOf(item);
+    if (placed.has(key)) continue;
+    const idx = smartSpaceIndex(item);
+    const space = spaces[idx];
+    if (!space) continue;
+    const row = space.rows.find(r => !r.sourceId) || space.rows[0];
+    row.items.push({ ...item, automatic: true });
+    placed.add(key);
+    touched.add(idx);
+    added++;
+  }
+  if (added > 0) {
+    refreshAtlasContent([...touched]);
+    drawPanel();
+    void persist();
+  }
+  return added;
+}
+
 function consumeDesktop(){
   if(!queuedDesktop||moving||isEntryDragging())return;
   const {shortcuts,renames}=queuedDesktop;
@@ -116,7 +166,11 @@ function consumeDesktop(){
   iconCache.clear();
   cache.forEach((v,k)=>iconCache.set(k,v));
   let updated=[];
-  if(baselineReady && !readOnly){
+  const hadDesktopItems = spaces.some(s => s.rows.some(r => r.items.some(it => !it.cardId)));
+  if(!baselineReady && !readOnly && !hadDesktopItems && next.length){
+    const count = smartClassifyDesktop(next);
+    if(count) showNote('已智能整理 '+count+' 个桌面入口');
+  } else if(baselineReady && !readOnly){
     const result=routeDesktop(spaces,pins,desktop,next,renames,preferences);
     if(result.indices.length || result.dockChanged){
       if(result.dockChanged)drawDock();

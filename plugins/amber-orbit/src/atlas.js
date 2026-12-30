@@ -1,8 +1,11 @@
 function mark(i){
  picked=i;
- [...indexView.querySelectorAll('button')].forEach((b,j)=>{b.classList.toggle('current',i===j);b.setAttribute('aria-current',String(i===j))});
- [...stack.children].forEach((s,j)=>s.classList.toggle('current',i===j));
+ if(expandedHostCardId){expandedHostCardId=null;stack.classList.remove('cardActive');reportSlots()}
+ [...indexView.querySelectorAll('button.spaceIndexEntry')].forEach((b,j)=>{const hit=i===j;b.classList.toggle('current',hit);b.setAttribute('aria-current',String(hit))});
+ [...cardIndex.querySelectorAll('button.hostCardEntry')].forEach(b=>{b.classList.remove('current');b.setAttribute('aria-current','false')});
+ [...stack.children].forEach((s,j)=>s.classList.toggle('current',!s.dataset.cardSlotSection && i===j));
  const a=indexView.children[i+1];
+ if(!a)return;
  const b=a.getBoundingClientRect(),rail=indexView.getBoundingClientRect();
  if(innerWidth<=900){
   if(b.left<rail.left||b.right>rail.right)indexView.scrollLeft+=b.left-rail.left-12;
@@ -20,6 +23,7 @@ function jump(i,smooth){
 // 只更新涉及的面。滚动位置、目录和其他面的控件都保留。
 function refreshAtlasContent(indices){
  if(!indices.length)return;
+ invalidatePanelCache(indices);
  if(!expanded){
   if(indices.includes(active) && editor.hidden && form.hidden)drawPanel();
  }else{
@@ -40,12 +44,69 @@ function refreshAtlasContent(indices){
  }
  void prepareFaces(indices);
 }
+function markCard(cardId){
+ const ci=hostCards.findIndex(c=>c.id===cardId);
+ if(ci>=0)picked=spaces.length+ci;
+ [...indexView.querySelectorAll('button.spaceIndexEntry')].forEach(el=>{el.classList.remove('current');el.setAttribute('aria-current','false')});
+ [...cardIndex.querySelectorAll('button.hostCardEntry')].forEach(el=>{
+  const hit=el.dataset.hostCard===cardId;
+  el.classList.toggle('current',hit);
+  el.setAttribute('aria-current',String(hit));
+ });
+ [...stack.children].forEach(el=>el.classList.toggle('current',el.dataset.cardSlotSection===cardId));
+}
+function jumpToCard(cardId,smooth){
+ fromScrolling=false;
+ if(expandedHostCardId && expandedHostCardId!==cardId){
+  expandedHostCardId=null;
+  stack.classList.remove('cardActive');
+ }
+ markCard(cardId);
+ const section=[...stack.children].find(el=>el.dataset.cardSlotSection===cardId);
+ if(section){
+  const y=stack.scrollTop+section.getBoundingClientRect().top-stack.getBoundingClientRect().top;
+  stack.scrollTo({top:y,behavior:smooth&&motion()?'smooth':'instant'});
+ }
+ scheduleReportSlots();
+}
+function toggleExpandCard(cardId){
+ if(expandedHostCardId===cardId){
+  expandedHostCardId=null;
+  stack.classList.remove('cardActive');
+ }else{
+  expandedHostCardId=cardId;
+  activeHostCardId=cardId;
+  stack.classList.add('cardActive');
+  markCard(cardId);
+ }
+ for(const btn of cardIndex.querySelectorAll('.expandCardBtn')){
+  const isExp=btn.dataset.expandCard===expandedHostCardId;
+  btn.textContent=isExp?'还原':'放大';
+  btn.title=isExp?'还原到列表视图':'放大显示此卡片';
+ }
+ reportSlots();
+}
 function buildAtlas(){
- indexView.replaceChildren(node('strong','','工作区目录')); stack.replaceChildren();
+ indexView.replaceChildren(node('strong','','工作区目录'));
+ cardIndex.replaceChildren();
+ stack.classList.toggle('cardActive',!!expandedHostCardId);
+ stack.replaceChildren();
  spaces.forEach((s,i)=>{
-  const entry=button('','',()=>jump(i,true));
+  const entryRow=node('div','indexRow');
+  const entry=button('','spaceIndexEntry',()=>{
+   if(expandedHostCardId){expandedHostCardId=null;stack.classList.remove('cardActive')}
+   jump(i,true);
+  });
   entry.append(node('i','',pad(i+1)),node('span','',s.name),node('small','',contents(i).length));
-  indexView.append(entry);
+  const delSpaceBtn=button('×','rowDeleteBtn',e=>{
+   e.stopPropagation();
+   removeWorkspaceFace(i);
+  });
+  delSpaceBtn.disabled=spaces.length<=4;
+  delSpaceBtn.title=delSpaceBtn.disabled?'立体骰子至少需要保留 4 个整理分区':'删除工作区（内容将移回临时空间）';
+  delSpaceBtn.setAttribute('aria-label','删除工作区 '+s.name);
+  entryRow.append(entry,delSpaceBtn);
+  indexView.append(entryRow);
   const sheet=node('section','sheet'),body=node('div','sheetBody'),bar=node('div','plateBar'),gem=node('canvas','gem');
   sheet.setAttribute('aria-label',s.name);
   gem.width=gem.height=216;gem.tabIndex=0;
@@ -57,9 +118,61 @@ function buildAtlas(){
   const box=buildItems(i);
   bar.append(name,node('span','tally',contents(i).length+' 项'));
   viewTools(i,box,bar);
+  const sheetDelBtn=button('×','plateDeleteBtn',e=>{
+   e.stopPropagation();
+   removeWorkspaceFace(i);
+  });
+  sheetDelBtn.disabled=spaces.length<=4;
+  sheetDelBtn.title=sheetDelBtn.disabled?'立体骰子至少需要保留 4 个整理分区':'删除工作区（内容将移回临时空间）';
+  sheetDelBtn.setAttribute('aria-label','删除工作区 '+s.name);
+  bar.append(sheetDelBtn);
   body.append(bar,box);sheet.append(gem,body);stack.append(sheet);
  });
- spaces.forEach((s,i)=>renderGem(i));
+ if(hostCards.length){
+  cardIndex.hidden=false;
+  cardIndex.append(node('strong','','卡片'));
+  hostCards.forEach((card,ci)=>{
+   const faceIdx=spaces.length+ci;
+   const row=node('div','cardIndexRow');
+   const b=button('','hostCardEntry',()=>jumpToCard(card.id,true));
+   b.dataset.hostCard=card.id;
+   b.append(node('i','',card.privacy?'锁':'卡'),node('span','',card.title));
+   const isExp=expandedHostCardId===card.id;
+   const expandBtn=button(isExp?'还原':'放大','expandCardBtn',e=>{
+    e.stopPropagation();
+    toggleExpandCard(card.id);
+   });
+   expandBtn.dataset.expandCard=card.id;
+   expandBtn.title=isExp?'还原到列表视图':'放大显示此卡片';
+   const delCardBtn=button('×','rowDeleteBtn',e=>{
+    e.stopPropagation();
+    deleteHostCard(card);
+   });
+   delCardBtn.title='删除卡片';
+   delCardBtn.setAttribute('aria-label','删除卡片 '+card.title);
+   row.append(b,expandBtn,delCardBtn);
+   cardIndex.append(row);
+
+   const section=node('section','sheet cardSlotSection');
+   section.dataset.cardSlotSection=card.id;
+   section.setAttribute('aria-label',card.title);
+   // 卡片行左侧补齐对应骰面图标（与上方工作区对齐），点击可合并回该卡片面。
+   const gem=node('canvas','gem');
+   gem.width=gem.height=216;gem.tabIndex=0;
+   const focusCard=()=>transformAtlas(false,faceIdx);
+   gem.title='合并到'+card.title;gem.setAttribute('aria-label',gem.title);gem.setAttribute('role','button');
+   gem.onclick=focusCard;gem.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();focusCard()}};
+   const slotBody=node('div','cardSlotBody');
+   slotBody.dataset.slotCardId=card.id;
+   section.append(gem,slotBody);
+   stack.append(section);
+  });
+ } else {
+  cardIndex.hidden=true;
+ }
+ const totalGems=Math.min(mesh.faces.length,stack.children.length);
+ for(let i=0;i<totalGems;i++)renderGem(i);
+ if(expanded)scheduleReportSlots();
 }
 function straight(f){
  const forward=between(f.d,[0,0,1]),x=rot(forward,f.u),angle=-Math.atan2(x[1],x[0]);
@@ -67,7 +180,9 @@ function straight(f){
 }
 function flatSize(f){return .455/Math.max(...f.flat.map(([x,y])=>Math.max(Math.abs(x),Math.abs(y))))}
 function renderGem(i){
- const out=stack.children[i].querySelector('.gem'),f=mesh.faces[i],s=out.width;
+ const row=stack.children[i],out=row?.querySelector('.gem'),f=mesh.faces[i];
+ if(!out||!f)return;
+ const s=out.width;
  const ctx=out.getContext('2d');ctx.clearRect(0,0,s,s);
  ctx.save();ctx.translate(s/2,s/2);
  if(!isDie())drawModelGem(ctx,i,s);
@@ -77,19 +192,29 @@ function renderGem(i){
 
 // 模型锚点与竖向各行的平面位置之间插值，合并沿同一路径逆向进行。
 let finishTrip=null;
-function transformAtlas(open,index=active){
+function transformAtlas(open,index=activeFaceIndex()){
  if(moving||expanded===open||!opened||suspended)return;
  if(!editor.hidden || !form.hidden){showNote('请先完成当前编辑');return}
  cancelEntryDrag();
+ closeChooseMenu?.();
  if(drag){if(cv.hasPointerCapture(drag.id))cv.releasePointerCapture(drag.id);drag=null}
  stop();moving=true;expanded=open;
- if(active!==index){active=index;openRow=0;persist()}
- modelPosition=index;attitude=target(index);
+ const openCardId = index >= spaces.length && hostCards[index - spaces.length] ? hostCards[index - spaces.length].id : null;
+ if(openCardId){
+  if(activeHostCardId!==openCardId)foldedCardMaximized=false;
+  activeHostCardId=openCardId;
+ }else if(index>=0 && index<spaces.length){
+  activeHostCardId=null;
+  if(active!==index){active=index;openRow=0;persist()}
+ }
+ const fi = open ? index : (openCardId ? index : active);
+ modelPosition=fi;attitude=target(fi);
 
  drawPanel();render();updateHeader();
  atlas.hidden=false;atlas.inert=true;layout.inert=true;
  host.classList.remove('atlasOn');host.classList.add('spreading');
- if(open){buildAtlas();jump(active,false)}
+ if(open){buildAtlas();if(openCardId)jumpToCard(openCardId,false);else jump(active,false)}
+ else{expandedHostCardId=null;if(!activeHostCardId)pane.classList.remove('cardActive');stack.classList.remove('cardActive');reportSlots()}
  const bounds=host.getBoundingClientRect(),rect=cv.getBoundingClientRect(),ox=rect.x+rect.width*.5,oy=rect.y+rect.height*.478;
  // 展开时仅左侧模型轨迹需要像素缓冲，右侧内容由原生排版合成。
  const track=stack.getBoundingClientRect();
@@ -104,7 +229,7 @@ function transformAtlas(open,index=active){
   const b=row.getBoundingClientRect();
   return b.bottom>=track.top-100 && b.top<=track.bottom+100;
  });
- const tiles=mesh.faces.map((f,i)=>{
+ const tiles=mesh.faces.slice(0,rows.length).map((f,i)=>{
   const b=dims[i],ty=b.top+b.height/2,tx=b.left+b.width/2;
   const tile={ty,tx,gem:rows[i].querySelector('.gem'),lag:Math.min(.28,Math.abs(ty-oy)/bounds.height*.22)+.022*(i%3)};
   if(!isDie())return tile;
@@ -118,11 +243,15 @@ function transformAtlas(open,index=active){
   host.classList.toggle('atlasOn',open);host.classList.remove('spreading');
   layout.style.opacity='';cv.style.transform='';flight.hidden=true;flight.width=flight.height=1;
   atlas.hidden=!open;atlas.inert=!open;layout.inert=open;
-  for(const e of [...rows,indexView]){e.style.opacity='';e.style.transform=''}
+  for(const e of [...rows,indexCol]){e.style.opacity='';e.style.transform=''}
 
-  if(open)mark(active);
+  if(open){if(openCardId)markCard(openCardId);else mark(active);scheduleReportSlots()}
   else{
-   render();stack.replaceChildren();indexView.replaceChildren();
+   expandedHostCardId=null;
+   pane.classList.toggle('cardActive',!!activeHostCardId);
+   render();stack.classList.remove('cardActive');stack.replaceChildren();indexView.replaceChildren();cardIndex.replaceChildren();
+   reportSlots();
+   scheduleReportSlots();
    if(!suspended && !document.hidden){
     if(isDie()){reveal();pulse()}
     else fx(pane,[{opacity:.6,transform:modelMotions[modelId][1]},{opacity:1,transform:'none'}],360);
@@ -143,7 +272,7 @@ function transformAtlas(open,index=active){
    cv.style.transform=modelId==='scroll'?'scaleY('+(1-fade)+')':'scale('+(1-fade*.24)+')';
   }
   const alpha=smooth(clamp((t-.36)/.59));
-  indexView.style.opacity=alpha;indexView.style.transform='translateX('+(-38*(1-alpha))+'px)';
+  indexCol.style.opacity=alpha;indexCol.style.transform='translateX('+(-38*(1-alpha))+'px)';
   const pieces=[];
   tiles.forEach(({f,tx,ty,dx,gem,end,scale:side,lag},i)=>{
    const a=clamp((t-lag*.63)/(.77+lag*.13)),k=smooth(a),curl=Math.sin(k*Math.PI);
@@ -205,26 +334,50 @@ function transformAtlas(open,index=active){
 }
 let fromScrolling=false;
 function navigateStack(){
- if(!expanded||moving||!fromScrolling)return;
+ if(expanded && !moving && !expandedHostCardId)reportSlots(true);
+ if(!expanded||moving||!fromScrolling||expandedHostCardId)return;
  const top=stack.getBoundingClientRect().top;
  const limit=stack.scrollTop+stack.clientHeight>=stack.scrollHeight-3;
- const at=limit?spaces.length-1:[...stack.children].findIndex(s=>s.getBoundingClientRect().bottom>top+Math.min(120,stack.clientHeight*.27));
- if(at>=0&&at!==picked)mark(at);
+ if(limit && hostCards.length){markCard(hostCards.at(-1).id);return}
+ const items=[...stack.children];
+ const at=items.findIndex(s=>s.getBoundingClientRect().bottom>top+Math.min(120,stack.clientHeight*.27));
+ if(at>=0){
+  const el=items[at];
+  if(el.dataset.cardSlotSection)markCard(el.dataset.cardSlotSection);
+  else if(at!==picked)mark(at);
+ }
 }
 for(const event of ['wheel','touchstart','pointerdown'])stack.addEventListener(event,()=>{fromScrolling=true},{passive:true});
 stack.addEventListener('scroll',navigateStack,{passive:true});
 summon.onclick=()=>{if(!moving){if(expanded)transformAtlas(false,picked);else if(opened)hideScene();else openScene()}};
-add.onclick=()=>transformAtlas(!expanded,expanded?picked:active);
+add.onclick=()=>transformAtlas(!expanded,expanded?picked:activeFaceIndex());
 host.onkeydown=e=>{
- if(moving||settingsDialog.open)return;
+ if(moving||settingsDialog.open||confirmDialog.open)return;
+ if(typeof isWorkspaceSearchOpen==='function'&&isWorkspaceSearchOpen())return;
+ if(e.key==='Escape'&&typeof settingsMenu!=='undefined'&&settingsMenu&&!settingsMenu.hidden){
+  e.preventDefault();
+  closeSettingsMenu();
+  settingsToggle?.focus({preventScroll:true});
+  return;
+ }
+ if(e.key==='Escape'&&typeof addMenu!=='undefined'&&addMenu&&!addMenu.hidden){
+  e.preventDefault();
+  closeAddMenu();
+  q('.newFace')?.focus({preventScroll:true});
+  return;
+ }
  if(e.target.matches('input, select') && e.key!=='Escape')return;
  if(expanded){
-  if(e.key==='Escape'){e.preventDefault();transformAtlas(false,picked)}
+  if(e.key==='Escape'){
+   e.preventDefault();
+   if(expandedHostCardId){toggleExpandCard(expandedHostCardId);return}
+   transformAtlas(false,picked);
+  }
   if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();jump(Math.max(0,Math.min(spaces.length-1,picked+(e.key==='ArrowDown'?1:-1))),true)}
   return;
  }
  handleSceneKeys(e);
 };
-window.addEventListener('resize',()=>finishTrip?.());
+window.addEventListener('resize',()=>{finishTrip?.();scheduleReportSlots()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)finishTrip?.()});
 reducedMotion.addEventListener('change',()=>finishTrip?.());

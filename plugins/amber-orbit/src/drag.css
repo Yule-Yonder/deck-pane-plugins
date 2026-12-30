@@ -1,9 +1,14 @@
 /* 触控从入口上开始拖动，卡片其余区域保留原生滚动。 */
-#orbital-dice .sheet .entry{touch-action:none;cursor:grab}
-#orbital-dice .sheet .entry img{-webkit-user-drag:none}
+#orbital-dice .sheet .entry,#orbital-dice .pane .entry,#orbital-dice .dock .app{touch-action:none;cursor:grab}
+#orbital-dice .sheet .entry img,#orbital-dice .pane .entry img,#orbital-dice .dock .app img{-webkit-user-drag:none}
 #orbital-dice.entryDragging,#orbital-dice.entryDragging *{cursor:grabbing}
-#orbital-dice .sheet .entry.entryOrigin{opacity:.34}
-#orbital-dice .sheet.entryTarget,#orbital-dice .index button.entryTarget{
+#orbital-dice .sheet .entry.entryOrigin,#orbital-dice .pane .entry.entryOrigin,#orbital-dice .dock .app.entryOrigin{opacity:.34}
+#orbital-dice .dock.entryTarget{
+  outline:2px solid var(--td-amber-atlas-current-line);
+  outline-offset:2px;
+  box-shadow:0 0 0 4px var(--td-amber-atlas-current),0 13px 28px var(--td-amber-dock-shadow);
+}
+#orbital-dice .sheet.entryTarget,#orbital-dice .pane.entryTarget,#orbital-dice .index button.entryTarget{
   outline:2px solid var(--td-amber-atlas-current-line);
   outline-offset:-2px;
   box-shadow:inset 0 0 0 5px var(--td-amber-atlas-current);

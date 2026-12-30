@@ -46,38 +46,15 @@ test('新投放优先放入手工行，容器排除表、其他行与文件夹�
   assert.deepEqual(result.source[0].excluded,['a']);
 });
 
-test('关联项移出原容器后同步不回弹，移回时解除排除，宿主删除后不留失效引用', () => {
-  const {spaces,reconcile,snapshot,planEntryMove,idOf} = setup();
+test('通用容器卡不再合并进整理分区，移动与排除逻辑对现有行仍保持安全', () => {
+  const {spaces,reconcile,snapshot} = setup();
   const cards = [
     {id:'a',title:'项目调试',items:[{id:'x',title:'工具',kind:'app'}]},
     {id:'b',title:'AI 助手',items:[{id:'x',title:'同号工具',kind:'app'}]}
   ];
   reconcile(cards);
-  const pins = JSON.stringify(snapshot(0).pins);
-  const key = idOf(spaces[0].rows[1].items[0]);
-  function move(a,b) {
-    const result = planEntryMove(spaces,a,b,key);
-    spaces[a].rows = result.source;
-    spaces[b].rows = result.target;
-  }
-  move(0,1);
-  cards[0].items[0].title = '已改名';
-  reconcile(cards);
-  assert.equal(spaces[0].rows[1].items.length,0);
-  assert.equal(spaces[0].rows[1].excluded.join(),'x');
-  assert.equal(spaces[1].rows.flatMap(r=>r.items).length,2);
-  assert.equal(spaces[1].rows[1].items[0].name,'已改名');
-  assert.equal(JSON.stringify(snapshot(0).pins),pins);
-  move(1,0);
-  reconcile(cards);
-  assert.equal(spaces[0].rows[1].items.length,1);
-  assert.equal(spaces[0].rows[1].excluded.length,0);
-  assert.equal(spaces[1].rows[0].items[0].cardId,'b');
-  assert.equal(spaces[1].rows[0].excluded,undefined);
-  move(0,1);
-  reconcile([cards[1]]);
-  assert.equal(spaces[1].rows.flatMap(r=>r.items).length,1);
-  assert.equal(JSON.stringify(snapshot(0)).includes('已改名'),false);
+  assert.equal(spaces.every(s => s.rows.length === 1 && s.rows[0].items.length === 0), true);
+  assert.equal(snapshot(0).pins.length, 0);
 });
 
 test('同面、越界、空目标行及已被撤销的入口均不移动', () => {

@@ -4,22 +4,17 @@ let expanded=false, moving=false, picked=0;
 const node=(tag,cls,txt)=>{const e=document.createElement(tag);e.className=cls;if(txt!=null)e.textContent=txt;return e};
 const vector=d=>'<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="'+d+'"/></svg>';
 const signs=['M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','M3 5h2m4 0h12M3 12h2m4 0h12M3 19h2m4 0h12','M3 4h18v16H3zM3 16l6-6 6 6 3-3 3 3M15 8h1'];
-const atlas=node('div','atlas'),indexView=node('aside','index'),stack=node('div','stack'),layout=q('.layout'),desk=q('.desk'),replay=q('.replay');
+const atlas=node('div','atlas'),indexCol=node('aside','indexCol'),indexView=node('div','index'),cardIndex=node('div','index cardIndex'),stack=node('div','stack'),layout=q('.layout'),desk=q('.desk'),replay=q('.replay');
 atlas.hidden=true;atlas.id='all-faces';add.setAttribute('aria-controls',atlas.id);
 stack.tabIndex=0;stack.setAttribute('aria-label','所有工作区内容');
-atlas.append(indexView,stack);layout.after(atlas);
+indexCol.append(indexView,cardIndex);
+atlas.append(indexCol,stack);layout.after(atlas);
 const flight=node('canvas','flight');flight.hidden=true;desk.append(flight);
-const compare=button('切换点数','flip',()=>{
- showPips=!showPips;updateHeader();persist();if(!busy)schedule();
-});
-add.before(compare);
 function updateHeader(){
  add.innerHTML=vector(expanded?navigation[modelId].icon:'M3 3h18v4H3zM3 10h18v4H3zM3 17h18v4H3z')+(expanded?'合并'+navigation[modelId].short:'展开全部');
  add.setAttribute('aria-expanded',String(expanded));
- replay.hidden=q('.newFace').hidden=expanded;
- compare.hidden=expanded||!isDie();
- compare.textContent=showPips?'切换缩略图':'切换点数';
- q('.wordmark span').textContent=expanded?'全部工作区　/　'+spaces.length+' 区 · '+spaces.flatMap((s,i)=>contents(i)).length+' 项':navigation[modelId].name;
+ replay.hidden=expanded;
+ q('.wordmark span').textContent=expanded?'全部工作区　/　'+spaces.length+' 区 · '+spaces.flatMap((s,i)=>contents(i)).length+' 项'+(hostCards.length?' · '+hostCards.length+' 卡':''):navigation[modelId].name;
 }
 function sizeItems(box,i){
  const {size,mode}=spaces[i].view;
@@ -33,13 +28,14 @@ function buildItems(i,items=contents(i)){
  const {mode}=spaces[i].view;
  for(const t of items){
   const item=button('','entry',()=>{if(expanded)mark(i);launch(t,item.querySelector('img,.ico'))});
+  entryMeta.set(item,{item:t,spaceIndex:i});
   item.title=t.path?t.name+'\n'+t.path:t.name;
   const img=icon(t);
   if(mode===2){
    const frame=node('div','previewBox');
    const src=previewOf(t);
    if(src){
-    const photo=new Image();photo.alt='';photo.className='photo';
+    const photo=new Image();photo.alt='';photo.className='photo';photo.decoding='async';
     photo.onerror=()=>photo.replaceWith(img);
     photo.src=src;frame.append(photo);
    }else frame.append(img);
@@ -72,10 +68,12 @@ function viewTools(i,box,area,items){
    if(moving||state.mode===k)return;
    state.mode=k;
    [...modes.children].forEach((child,j)=>child.setAttribute('aria-pressed',String(j===k)));
-   if(box){
-    const next=buildItems(i,items);box.replaceWith(next);box=next;
-    fx(next,[{opacity:.2,transform:'translateY(6px)'},{opacity:1,transform:'none'}],230);
-   }
+  if(box){
+   invalidatePanelCache([i]);
+   const next=buildItems(i,items);box.replaceWith(next);box=next;
+   if(spaces[i]?.rows.length===1&&!expanded)itemsDomCache.set(i,next);
+   fx(next,[{opacity:.2,transform:'translateY(6px)'},{opacity:1,transform:'none'}],180);
+  }
    repaint();persist();
   });
   b.setAttribute('aria-pressed',String(k===state.mode));b.innerHTML=vector(signs[k])+name;modes.append(b);
@@ -86,6 +84,7 @@ function viewTools(i,box,area,items){
  scaleBar.oninput=()=>{
   state.size=Number(scaleBar.value);readout.textContent=state.size+' px';
   if(box)sizeItems(box,i);
+  invalidatePanelCache([i]);
   repaint();
  };
  // 拖动时立即重绘，放开滑块后只写一次配置。

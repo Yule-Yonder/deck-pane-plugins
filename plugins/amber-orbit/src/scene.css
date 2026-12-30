@@ -19,24 +19,50 @@
 #orbital-dice .halo{position:absolute;bottom:3.5%;transition:opacity .2s;left:14%;width:72%;height:10%;background:radial-gradient(ellipse closest-side,var(--td-amber-halo),transparent)}
 #orbital-dice canvas{display:block;position:relative;width:100%;height:auto;cursor:grab;touch-action:none}
 #orbital-dice canvas:active{cursor:grabbing}
-#orbital-dice .choose{color:var(--td-amber-ink);margin:8px auto 0;background:var(--td-amber-switcher);border:1px solid var(--td-amber-switcher-line);border-radius:28px;box-shadow:0 6px 18px var(--td-amber-switcher-shadow)}
-#orbital-dice .choose button{height:44px;width:44px;line-height:1;font-size:24px;font-weight:400;color:var(--td-amber-gold);border-radius:50%}
-#orbital-dice .choose button:hover,#orbital-dice .rename:hover,#orbital-dice .strip:hover{background:var(--td-amber-hover)}
-#orbital-dice .choose label{position:relative;display:flex;align-items:center}
-#orbital-dice select{min-height:44px;max-width:180px;padding:0 18px 0 5px;text-align:center;font-size:13px;letter-spacing:1px}
-#orbital-dice .choose label span{position:absolute;right:3px;top:9px;color:var(--td-amber-gold);pointer-events:none}
-#orbital-dice option{background:var(--td-amber-option);color:var(--td-amber-ink)}
+#orbital-dice .choose{position:relative;z-index:5;color:var(--td-amber-ink);margin:8px auto 0;background:var(--td-amber-switcher);border:1px solid var(--td-amber-switcher-line);border-radius:28px;box-shadow:0 6px 18px var(--td-amber-switcher-shadow)}
+#orbital-dice .choose .prev,#orbital-dice .choose .next{height:42px;width:42px;line-height:1;font-size:22px;font-weight:400;color:var(--td-amber-gold);border-radius:50%;transition:background .15s}
+#orbital-dice .choose .prev:hover,#orbital-dice .choose .next:hover,#orbital-dice .rename:hover,#orbital-dice .strip:hover{background:var(--td-amber-hover)}
+#orbital-dice .chooseWrap{position:relative;display:flex;align-items:center}
+#orbital-dice .chooseBtn{display:flex;align-items:center;gap:8px;min-height:42px;min-width:146px;max-width:210px;padding:0 12px;border-radius:22px;font-size:13px;letter-spacing:.6px;color:var(--td-amber-ink);transition:background .15s}
+#orbital-dice .chooseBtn:hover,#orbital-dice .chooseBtn[aria-expanded=true]{background:var(--td-amber-hover)}
+#orbital-dice .chooseBtn:focus-visible{outline:2px solid var(--td-accent);outline-offset:-2px;border-radius:22px}
+#orbital-dice .chooseOrd{flex:none;font:600 12px/1 var(--td-font-mono,Consolas,monospace);color:var(--td-amber-gold);font-variant-numeric:tabular-nums}
+#orbital-dice .chooseText{flex:1;min-width:0;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#orbital-dice .chooseCaret{flex:none;color:var(--td-amber-gold);transition:transform .16s ease}
+#orbital-dice .chooseBtn[aria-expanded=true] .chooseCaret{transform:rotate(180deg)}
+#orbital-dice .chooseMenu{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);z-index:30;width:246px;max-width:calc(100vw - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--td-amber-scrollbar) transparent;padding:6px;border-radius:16px;border:1px solid var(--td-card-border);background:var(--td-amber-option);box-shadow:0 16px 38px var(--td-amber-panel-shadow),0 2px 8px var(--td-amber-switcher-shadow)}
+#orbital-dice .chooseMenu.dropUp{top:auto;bottom:calc(100% + 8px)}
+#orbital-dice .chooseGroup{padding:6px 10px 4px;font-size:11px;font-weight:600;letter-spacing:.8px;color:var(--td-text-muted);text-align:left}
+#orbital-dice .chooseGroup:not(:first-child){margin-top:4px;border-top:1px solid var(--td-card-border);padding-top:8px}
+#orbital-dice .chooseOption{display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;justify-items:stretch;gap:8px;width:100%;padding:7px 10px;border-radius:10px;font-size:13px;line-height:1.35;color:var(--td-text-primary);text-align:left;transition:background .12s,color .12s}
+#orbital-dice .chooseOption i{font:600 11.5px/1 var(--td-font-mono,Consolas,monospace);color:var(--td-text-muted);font-style:normal;font-variant-numeric:tabular-nums}
+#orbital-dice .chooseOption span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#orbital-dice .chooseOption small{font-size:10px;line-height:1;padding:2px 5px;border-radius:6px;color:var(--td-accent);background:var(--td-item-bg);border:1px solid var(--td-card-border)}
+#orbital-dice .chooseOption:hover,#orbital-dice .chooseOption:focus-visible{background:var(--td-item-bg);outline:none}
+#orbital-dice .chooseOption.current{background:var(--td-amber-atlas-current);color:var(--td-accent);font-weight:600;box-shadow:inset 0 0 0 1px var(--td-card-border)}
+#orbital-dice .chooseOption.current i{color:var(--td-accent)}
 #orbital-dice .gesture{font-size:12px;color:var(--td-amber-subtle);margin-top:8px;text-shadow:0 1px 4px var(--td-amber-text-shadow)}
 #orbital-dice .pane{padding:clamp(13px,2.4cqw,25px);border-radius:var(--td-card-radius);border:1px solid var(--td-card-border);box-shadow:0 16px 36px var(--td-amber-panel-shadow),inset 0 1px var(--td-amber-panel-rim),inset 0 -2px var(--td-amber-panel-inset);min-width:0}
 #orbital-dice .top{gap:12px;min-height:44px;margin-bottom:14px}
 #orbital-dice .count{color:var(--td-accent);font:500 12px/1.6 var(--td-font-mono,Consolas,monospace);letter-spacing:.6px;border:1px solid var(--td-amber-count-border);background:var(--td-amber-count-bg);border-radius:9px;white-space:nowrap;padding:4px 8px}
 #orbital-dice .top strong{letter-spacing:1px;font-size:clamp(18px,2.2cqw,23px);font-weight:600;overflow-wrap:anywhere;line-height:1.3}
 #orbital-dice .rename{margin-left:auto;color:var(--td-text-muted);min-width:44px;height:44px;border-radius:14px}
+#orbital-dice .removeFace{color:var(--td-text-muted);min-width:40px;height:40px;border-radius:14px}
+#orbital-dice .removeFace:hover:not(:disabled){background:var(--td-amber-hover);color:var(--td-danger)}
+#orbital-dice .removeFace:disabled{opacity:.38;cursor:not-allowed}
+#orbital-dice .addWrap,#orbital-dice .settingsWrap{position:relative}
+#orbital-dice .addMenu,#orbital-dice .settingsMenu{position:absolute;right:0;top:calc(100% + 8px);z-index:20;min-width:250px;display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:14px;border:1px solid var(--td-card-border);background:var(--td-card-bg);box-shadow:0 16px 36px var(--td-amber-panel-shadow)}
+#orbital-dice .addMenu button,#orbital-dice .settingsMenu button{display:flex;flex-direction:column;align-items:flex-start;text-align:left;gap:2px;padding:9px 11px;border-radius:10px;color:var(--td-text-primary)}
+#orbital-dice .addMenu button:hover:not(:disabled),#orbital-dice .settingsMenu button:hover:not(:disabled){background:var(--td-item-bg)}
+#orbital-dice .addMenu button small,#orbital-dice .settingsMenu button small{font-size:11px;color:var(--td-text-muted);font-weight:400}
+#orbital-dice .addMenu button:disabled,#orbital-dice .settingsMenu button:disabled{opacity:.45;cursor:not-allowed}
+#orbital-dice .settingsMenu{left:0;right:auto}
+#orbital-dice .pane.cardActive{visibility:hidden;pointer-events:none}
 #orbital-dice .top form{flex:1;min-width:0;gap:8px}
 #orbital-dice .top input{width:0;flex:1;height:38px;background:var(--td-amber-rename-bg);border:1px solid var(--td-amber-input-border);padding:0 7px;border-radius:8px}
 #orbital-dice .top form button{font-size:13px;min-height:44px;color:var(--td-accent)}
 #orbital-dice .panel{display:flex;flex-direction:column;gap:9px}
-#orbital-dice .strip{justify-content:space-between;width:100%;border-radius:13px;padding:0 13px;min-height:46px;font-size:13px;color:var(--td-text-muted);border:1px solid var(--td-amber-row-border);background:var(--td-amber-row-bg)}
+#orbital-dice .strip{justify-content:space-between;width:100%;border-radius:13px;padding:0 13px;min-height:46px;font-size:calc(13px * var(--td-font-scale,1));color:var(--td-text-muted);border:1px solid var(--td-amber-row-border);background:var(--td-amber-row-bg)}
 #orbital-dice .strip small{font-size:12px;color:var(--td-accent)}
 #orbital-dice .strip[aria-expanded=true]{color:var(--td-text-primary);border-color:transparent;background:transparent;padding:0 2px;min-height:34px}
 #orbital-dice .ico{border-radius:24%;box-shadow:0 3px 6px var(--td-amber-icon-shadow);display:block}
@@ -81,11 +107,12 @@
 #orbital-dice .orbit.hot .dial,#orbital-dice .orbit.hot .aura{opacity:1}
 #orbital-dice .orbit.hot .halo{opacity:.5}
 #orbital-dice .orbit canvas{filter:drop-shadow(0 12px 11px var(--td-amber-dice-shadow));-webkit-tap-highlight-color:transparent}
+#orbital-dice .orbit.hot canvas{filter:none}
 #orbital-dice .sparks{inset:0;overflow:visible}
 #orbital-dice .sparks i{position:absolute;left:50%;top:50%;width:3px;height:3px;background:var(--td-amber-spark);box-shadow:0 0 5px 1px var(--td-amber-spark-core),0 0 13px var(--td-amber-spark-glow);border-radius:100%}
 #orbital-dice .sparks b{position:absolute;width:86%;height:14%;left:7%;bottom:1.5%;border-radius:50%;border:2px solid var(--td-amber-wave-line);box-shadow:0 0 17px var(--td-amber-wave-glow), inset 0 0 14px var(--td-amber-wave-inset)}
 #orbital-dice .focus-tip{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);background:var(--td-amber-tip-bg);border:1px solid var(--td-amber-tip-border);color:var(--td-amber-tip-text);padding:6px 12px;border-radius:16px;font-size:12px;white-space:nowrap;pointer-events:none;box-shadow:0 0 15px var(--td-amber-tip-glow)}
-#orbital-dice .pane{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at top left,var(--td-amber-panel-halo),transparent 80%),linear-gradient(146deg,var(--td-amber-panel-top),var(--td-amber-panel-bottom))}
+#orbital-dice .pane{position:relative;isolation:isolate;overflow:hidden;background:radial-gradient(ellipse at top left,color-mix(in srgb,var(--td-amber-panel-halo) calc(var(--td-alpha,0.9)*100%),transparent),transparent 72%),var(--td-card-bg)}
 #orbital-dice .pane:after{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 28%,var(--td-amber-sheen-start) 42%,var(--td-amber-sheen-end) 50%,transparent 63%);pointer-events:none;transform:translateX(-130%)}
 #orbital-dice .pane.sheen:after{animation:amber-light-pass .65s both}
 @keyframes amber-light-pass{to{transform:translateX(125%)}}

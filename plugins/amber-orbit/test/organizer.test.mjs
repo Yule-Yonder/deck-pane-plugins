@@ -59,6 +59,7 @@ test('重命名跟随原区域，删除只清除自动入口，手工入口保�
 test('关闭时不分类，存档保留自动标记',()=>{
  const all=fresh(),a=file('new.exe');
  assert.equal(api.routeDesktop(all,[],[],[a],[],{...prefs,enabled:false}).added,0);
- api.routeDesktop(api.spaces,[],[],[a],[],prefs);
- assert.equal(row(api.snapshot(1).spaces,5)[0].automatic,true);
+ const fourPrefs=api.normalizePreferences({enabled:true,target:3,rules:[{kind:'app',keyword:'',target:0}]},api.spaces.length);
+ api.routeDesktop(api.spaces,[],[],[a],[],fourPrefs);
+ assert.equal(row(api.snapshot(1).spaces,0)[0].automatic,true);
 });

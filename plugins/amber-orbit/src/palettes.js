@@ -25,7 +25,9 @@ function applyPalette(id) {
    channels=rgb(raw.slice(1));
    if(raw.length===9)alpha=parseInt(raw.slice(7),16)/255;
   }else if(/^rgba?\(/.test(raw)){
-   const parts=raw.slice(raw.indexOf('(')+1,-1).split(',').map(Number);
+   // 兼容传统逗号格式 rgba(r,g,b,a) 与 CSS Color 4 空格斜杠格式 rgb(r g b / a)
+   const inner=raw.slice(raw.indexOf('(')+1,-1).trim();
+   const parts=inner.split(/[\s,/]+/).filter(Boolean).map(Number);
    if(parts.length<3||!parts.every(Number.isFinite))continue;
    channels=parts.slice(0,3);
    alpha=parts[3]??1;

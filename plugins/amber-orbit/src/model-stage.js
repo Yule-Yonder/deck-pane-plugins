@@ -14,7 +14,8 @@ function applyModel(id,preview=false){
  if(drag&&cv.hasPointerCapture(drag.id))cv.releasePointerCapture(drag.id);
  drag=null;prior=null;
  modelId=host.dataset.model=safeModel(id);
- modelPosition=active;attitude=target(active);
+ const fi = activeFaceIndex();
+ modelPosition=fi;attitude=target(fi);
  const model=navigation[modelId],icon='<path d="'+model.icon+'" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/>';
  q('.wordmark svg').innerHTML=isDie()?originalMark:'<g transform="scale(1.32)">'+icon+'</g>';
  summon.querySelector('svg').innerHTML=isDie()?originalBadge:
@@ -37,7 +38,7 @@ function modelColors(){
 // 节点的命中路径、展开起点均取自实际绘图矩阵，包括局部坐标旋转。
 function modelNode(ctx,i,x,y,r,options,colors,record){
  const {shape='circle',angle=0}=options;
- const focus=record&&i===active,hot=record&&hovered===i;
+ const focus=record&&i===activeFaceIndex(),hot=record&&hovered===i;
  const {accent,ink,gold,dark,light}=colors;
  ctx.save();ctx.translate(x,y);ctx.rotate(angle);
  const p=new Path2D();
@@ -62,7 +63,21 @@ function modelNode(ctx,i,x,y,r,options,colors,record){
  ctx.fillStyle=fill;ctx.fill(p);ctx.shadowBlur=0;
  ctx.lineWidth=hot||focus?3.4:1.5;ctx.strokeStyle=focus?gold:edge;ctx.stroke(p);
  ctx.save();ctx.clip(p);
- const texture=thumbFaces[i],first=spaces[i].rows.find(row=>row.items.length)?.items[0];
+ if(showPips){
+  ctx.fillStyle=ink;ctx.font='bold '+r*.83+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText(pad(i+1),0,0);
+  ctx.restore();
+  ctx.restore();
+  return;
+ }
+ const card=cardAtFace(i);
+ if(card){
+  drawCardFaceGlyph(ctx,card,i,r*.88,1,false);
+  ctx.restore();
+  ctx.restore();
+  return;
+ }
+ const texture=thumbFaces[i],first=spaces[i]?.rows.find(row=>row.items.length)?.items[0];
  const image=first&&decoded.get(sourceOf(first));
  if(texture&&(r>=30||!image?.naturalWidth)){
   const w=r*(shape==='circle'?1.23:1.49);
@@ -70,18 +85,17 @@ function modelNode(ctx,i,x,y,r,options,colors,record){
  }else if(image?.naturalWidth){
   ctx.drawImage(image,-r*.72,-r*.72,1.44*r,1.44*r);
  }else{
-  ctx.fillStyle=ink;ctx.font='bold '+r*.83+'px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
-  ctx.fillText(pad(i+1),0,0);
+  drawEmptyFaceGlyph(ctx,spaces[i],i,r*.88,1,false);
  }
  ctx.restore();
  ctx.restore();
 }
 function drawModel(energy){
- const n=spaces.length,colors=modelColors();
+ const n=Math.max(1,faceCount()),colors=modelColors();
  paths=[];modelAnchors.length=0;
  cx.save();cx.scale(cv.width/500,cv.height/500);
  modelDrawers[modelId]({
-  ...colors,ctx:cx,n,pos:modelPosition,direction:modelDirection,active,energy:motion()?energy:0,time:performance.now(),
+  ...colors,ctx:cx,n,pos:modelPosition,direction:modelDirection,active:activeFaceIndex(),energy:motion()?energy:0,time:performance.now(),
   delta:i=>relativeIndex(i,modelPosition,n),
   node:(i,x,y,r,opts={})=>modelNode(cx,i,x,y,r,opts,colors,true)
  });
@@ -92,7 +106,7 @@ function drawModelGem(ctx,i,s){
  modelNode(ctx,i,0,0,s*.42,{shape:square?'round':'circle'},modelColors(),false);
 }
 function trackModel(e){
- const n=spaces.length,mode=navigation[modelId].axis;
+ const n=Math.max(1,faceCount()),mode=navigation[modelId].axis;
  const [,x,y]=drag.past.at(-1);
  let delta=(mode==='y'?y-e.clientY:x-e.clientX)*Math.min(8,n)/drag.width;
  if(mode==='arc'){
@@ -108,7 +122,7 @@ function trackModel(e){
  while(drag.past.length>2&&drag.past[1][0]<e.timeStamp-90)drag.past.shift();
 }
 function nearestModel(extra=0){
- return wrapIndex(Math.round(modelPosition+extra),spaces.length);
+ return wrapIndex(Math.round(modelPosition+extra),Math.max(1,faceCount()));
 }
 // 每个模型单独编排出场、切换和落位。只在手势或动画期间申请下一帧。
 const modelMotions={
@@ -123,15 +137,16 @@ const modelMotions={
 function settleModel(kind){
  const intro=kind==='intro'||kind==='preview',id=sceneId;
  const [entry,shift,ms]=modelMotions[modelId];
- const n=spaces.length;
+ const n=Math.max(1,faceCount());
+ const cur=activeFaceIndex();
  // 轮架和路面固定，让座舱与赛车沿真实轨迹进场。
  const travel=intro&&navigation[modelId].axis==='arc'?Math.min(n*.4,4):0;
- const from=travel?active-travel:modelPosition;
- const distance=travel||relativeIndex(active,from,n);
+ const from=travel?cur-travel:modelPosition;
+ const distance=travel||relativeIndex(cur,from,n);
  if(distance!==0)modelDirection=Math.sign(distance);
  const duration=ms*(intro?1.18:kind==='flick'?.83:1);
  const finish=()=>{
-  modelPosition=active;attitude=target(active);prior=null;busy=opening=false;
+  modelPosition=cur;attitude=target(cur);prior=null;busy=opening=false;
   orbit.classList.remove('hot');render();
  };
  if(rm()||suspended||document.hidden){finish();return}

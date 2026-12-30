@@ -15,7 +15,7 @@ const tokens = Object.entries(JSON.parse(read(theme.tokens))).map(([key,value]) 
 read(theme.css);
 
 // 宿主按 srcDoc 装载单页，沙箱无法引用相邻的本地文件。
-const scripts = ['geometry', 'navigation', 'scene', 'bridge', 'library', 'controls', 'thumbnails', 'views', 'atlas', 'drag', 'organizer', 'scenes', 'palettes', 'orbital-models', 'story-models', 'model-stage', 'settings', 'boot'].map(name => read('src/' + name + '.js'));
+const scripts = ['geometry', 'navigation', 'scene', 'bridge', 'library', 'controls', 'thumbnails', 'views', 'atlas', 'drag', 'organizer', 'scenes', 'palettes', 'orbital-models', 'story-models', 'model-stage', 'settings', 'search', 'boot'].map(name => read('src/' + name + '.js'));
 const code = "(() => {\n'use strict';\n" + scripts.join('\n') + '\n})();';
 new Script(code);
 // 小预览与整屏背景分开，打开设置时无需同时解码三张大图。
@@ -25,7 +25,7 @@ const artwork = ['neon','candy','alpine'].map(id => {
     + '#orbital-dice .sceneChoices [data-id="' + id + '"] i{background-image:' + url('-small') + '}';
 }).join('\n');
 const html = read('src/index.html')
-  .replace('/* 样式 */', () => ':root{' + tokens + '}\n' + read('src/scene.css') + read('src/window.css') + read('src/atlas.css') + read('src/drag.css') + read('src/settings.css') + read('src/scenes.css') + read('src/models.css') + artwork)
+  .replace('/* 样式 */', () => read('src/internal-tokens.css') + ':root{' + tokens + '}\n' + read('src/scene.css') + read('src/window.css') + read('src/atlas.css') + read('src/drag.css') + read('src/settings.css') + read('src/search.css') + read('src/scenes.css') + read('src/models.css') + artwork)
   .replace('/* 交互 */', () => code);
 if (Buffer.byteLength(html) > 5 * 1024 * 1024) throw new Error('工作区超过宿主入口大小限制');
 mkdirSync(new URL('dist/', import.meta.url), { recursive: true });

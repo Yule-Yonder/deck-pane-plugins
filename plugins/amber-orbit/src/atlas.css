@@ -24,7 +24,7 @@
 #orbital-dice .items .entry{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:10px 5px;gap:11px;min-width:0;border-radius:14px;transition:background .16s,transform .2s}
 #orbital-dice .items .entry:hover{background:var(--wash);transform:translateY(-3px)}
 #orbital-dice .items .entry .ico{width:var(--icon);height:var(--icon);object-fit:contain;max-width:100%;flex:none}
-#orbital-dice .items .entry span{font-size:13px;line-height:1.45;max-width:100%;word-break:normal;overflow-wrap:anywhere;text-wrap:balance}
+#orbital-dice .items .entry span{font-size:calc(13px * var(--td-font-scale,1));line-height:1.45;max-width:100%;word-break:normal;overflow-wrap:anywhere;text-wrap:balance}
 #orbital-dice .items.v1{grid-template-columns:repeat(auto-fit,minmax(min(100%,202px),1fr));gap:7px}
 #orbital-dice .items.v1 .entry{flex-direction:row;justify-content:start;gap:12px;padding:9px 12px;text-align:left;background:var(--td-amber-atlas-list-bg);border:1px solid var(--td-amber-atlas-list-rim)}
 #orbital-dice .items.v1 .entry:hover,#orbital-dice .items.v2 .entry:hover{background:var(--td-amber-atlas-list-hover)}
@@ -34,17 +34,33 @@
 #orbital-dice .previewBox{position:relative;background:linear-gradient(140deg,var(--td-amber-atlas-preview-top),var(--td-amber-atlas-preview-bottom));width:100%;height:calc(var(--icon) * 1.69);border-radius:9px;display:grid;place-items:center;overflow:hidden}
 #orbital-dice .previewBox .photo{position:absolute;inset:0;height:100%;width:100%;object-fit:contain;background:var(--td-amber-atlas-photo-bg)}
 #orbital-dice .previewBox em{position:absolute;bottom:5px;right:5px;font:10px/1.3 Consolas,monospace;letter-spacing:.6px;padding:2px 5px;background:var(--td-amber-atlas-type-bg);border-radius:5px;color:var(--td-amber-atlas-type-ink)}
-#orbital-dice .atlas{position:relative;display:grid;grid-template-columns:196px minmax(0,1fr);gap:24px;min-height:0;width:min(100%,1270px);justify-self:center;margin:22px 0;isolation:isolate}
-#orbital-dice .index{align-self:start;max-height:100%;overflow:auto;scrollbar-width:none;border:1px solid var(--rim);box-shadow:0 8px 35px var(--td-amber-atlas-index-shadow);border-radius:22px;background:linear-gradient(150deg,var(--td-amber-atlas-index-top),var(--td-amber-atlas-index-bottom));padding:15px 10px}
+#orbital-dice .atlas{position:relative;display:grid;grid-template-columns:228px minmax(0,1fr);gap:24px;min-height:0;width:min(100%,1300px);justify-self:center;margin:22px 0;isolation:isolate}
+#orbital-dice .indexCol{display:flex;flex-direction:column;gap:14px;min-height:0;max-height:100%;overflow:auto;scrollbar-width:none}
+#orbital-dice .index{flex:none;align-self:stretch;max-height:none;overflow:visible;border:1px solid var(--td-card-border);box-shadow:0 8px 35px var(--td-amber-atlas-index-shadow);border-radius:22px;background:var(--td-card-bg);padding:15px 10px}
+#orbital-dice .stack.cardActive{visibility:hidden;pointer-events:none}
+#orbital-dice .indexRow,#orbital-dice .cardIndexRow{display:flex;align-items:center;gap:2px}
+#orbital-dice .indexRow .spaceIndexEntry,#orbital-dice .cardIndexRow .hostCardEntry{flex:1;min-width:0}
+#orbital-dice .indexRow .spaceIndexEntry span,#orbital-dice .cardIndexRow .hostCardEntry span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#orbital-dice .cardIndexRow .expandCardBtn{flex:none;width:auto!important;min-height:28px!important;padding:0 6px!important;font-size:11px!important;color:var(--pale)!important;opacity:.75;border-radius:8px}
+#orbital-dice .rowDeleteBtn{flex:none;width:24px!important;min-height:24px!important;padding:0!important;font-size:15px!important;line-height:1;color:var(--pale2)!important;opacity:0;border-radius:7px;transition:opacity .15s,color .15s,background .15s}
+#orbital-dice .indexRow:hover .rowDeleteBtn,#orbital-dice .indexRow:focus-within .rowDeleteBtn,#orbital-dice .cardIndexRow:hover .rowDeleteBtn,#orbital-dice .cardIndexRow:focus-within .rowDeleteBtn{opacity:.82}
+#orbital-dice .rowDeleteBtn:hover:not(:disabled){opacity:1!important;color:var(--td-danger)!important;background:var(--wash)}
+#orbital-dice .rowDeleteBtn:disabled{opacity:0!important;cursor:not-allowed;pointer-events:none}
+#orbital-dice .plateDeleteBtn{flex:none;width:28px;height:28px;font-size:17px;line-height:1;color:var(--pale2);border-radius:8px;opacity:.65;transition:opacity .15s,color .15s,background .15s}
+#orbital-dice .plateDeleteBtn:hover:not(:disabled){opacity:1;color:var(--td-danger);background:var(--wash)}
+#orbital-dice .plateDeleteBtn:disabled{opacity:.25;cursor:not-allowed}
+#orbital-dice .cardIndexRow:hover .expandCardBtn,#orbital-dice .cardIndexRow .expandCardBtn:focus-visible{opacity:1;background:var(--wash)}
+#orbital-dice .cardSlotBody{width:100%;height:320px}
 #orbital-dice .index strong{display:block;letter-spacing:1.2px;font-size:14px;font-weight:600;margin:5px 11px 13px;color:var(--td-amber-atlas-index-title)}
-#orbital-dice .index button{width:100%;justify-content:flex-start;gap:12px;min-height:clamp(38px,5.3vh,54px);padding:0 12px;color:var(--paper);font-size:14px;border-radius:12px}
+#orbital-dice .index button{width:100%;justify-content:flex-start;gap:12px;min-height:clamp(38px,5.3vh,54px);padding:0 12px;color:var(--paper);font-size:calc(14px * var(--td-font-scale,1));border-radius:12px}
 #orbital-dice .index button i{font:12px Consolas,monospace;color:var(--td-amber-atlas-ordinal)}
 #orbital-dice .index button small{font:12px Consolas,monospace;opacity:.72;margin-left:auto}
 #orbital-dice .index button:hover{background:var(--wash)}
 #orbital-dice .index button.current{color:var(--pale);background:var(--td-amber-atlas-current);box-shadow:inset 2px 0 var(--td-amber-atlas-current-line)}
 #orbital-dice .stack{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-color:var(--td-amber-scrollbar) transparent;scrollbar-width:thin;padding-right:12px;scroll-padding:0 0 8px;touch-action:pan-y}
-#orbital-dice .sheet{position:relative;display:grid;grid-template-columns:125px minmax(0,1fr);align-items:center;column-gap:20px;padding:18px 24px 14px 14px;overflow:hidden;border:1px solid var(--rim);border-radius:24px;background:radial-gradient(ellipse at 9% 0%,var(--td-amber-atlas-sheet-halo),transparent 60%),linear-gradient(145deg,var(--td-amber-atlas-sheet-top),var(--td-amber-atlas-sheet-bottom));box-shadow:inset 0 1px var(--td-amber-atlas-sheet-highlight);margin-bottom:15px}
+#orbital-dice .sheet{position:relative;display:grid;grid-template-columns:125px minmax(0,1fr);align-items:center;column-gap:20px;padding:18px 24px 14px 14px;overflow:hidden;border:1px solid var(--td-card-border);border-radius:24px;background:radial-gradient(ellipse at 9% 0%,color-mix(in srgb,var(--td-amber-atlas-sheet-halo) calc(var(--td-alpha,0.9)*100%),transparent),transparent 58%),var(--td-card-bg);box-shadow:inset 0 1px var(--td-amber-atlas-sheet-highlight);margin-bottom:15px}
 #orbital-dice .sheet.current{border-color:var(--td-amber-atlas-sheet-line)}
+#orbital-dice .cardSlotSection{padding:18px 24px 14px 14px}
 #orbital-dice .sheet:last-child{margin-bottom:1px}
 #orbital-dice .sheet .gem{width:100%;filter:drop-shadow(0 9px 9px var(--td-amber-atlas-gem-shadow));cursor:pointer;touch-action:pan-y;transition:transform .25s}
 #orbital-dice .gem:hover{transform:translateY(-3px) scale(1.07)}
@@ -65,7 +81,7 @@
 #orbital-dice.spreading .sheet{transform-origin:left center}
 #orbital-dice.spreading .layout{pointer-events:none}
 #orbital-dice.spreading .atlas{pointer-events:none}
-#orbital-dice .sheet .items.v0 .entry span{font-size:14px}
+#orbital-dice .sheet .items.v0 .entry span{font-size:calc(14px * var(--td-font-scale,1))}
 #orbital-dice .sheet .items.v0{column-gap:clamp(10px,1vw,16px)}
 #orbital-dice .sheet .items.v0 .entry{padding-inline:0}
 #orbital-dice.atlasOn .layout{visibility:hidden;pointer-events:none}
@@ -75,7 +91,7 @@
 #orbital-dice.spreading .ops{pointer-events:none}
 @media(max-width:1100px){
  #orbital-dice .atlas{grid-template-columns:164px minmax(0,1fr);gap:12px}
- #orbital-dice .sheet{grid-template-columns:96px minmax(0,1fr);padding:16px 14px;gap:10px}
+ #orbital-dice .sheet,#orbital-dice .cardSlotSection{grid-template-columns:96px minmax(0,1fr);padding:14px;gap:10px}
  #orbital-dice .plateBar .modes button{padding:0 7px}
  #orbital-dice .plateBar .measure input{width:70px}
  #orbital-dice .plateBar{gap:8px}
@@ -88,14 +104,15 @@
  #orbital-dice .index{display:flex;overflow:auto;max-width:100%;padding:5px;border-radius:14px}
  #orbital-dice .index button{flex:none;width:auto;white-space:nowrap}
  #orbital-dice .index button small,#orbital-dice .index strong,#orbital-dice .modes svg{display:none}
- #orbital-dice .sheet{grid-template-columns:74px minmax(0,1fr)}
+ #orbital-dice .sheet,#orbital-dice .cardSlotSection{grid-template-columns:74px minmax(0,1fr)}
  #orbital-dice .plateBar .measure{margin-left:auto}
  #orbital-dice .pane .viewBar{padding-top:9px}
 }
 @media(max-width:675px){
  #orbital-dice .layout{grid-template-columns:minmax(0,1fr)}
  #orbital-dice .ops .replay,#orbital-dice .wordmark span{display:none}
- #orbital-dice .sheet{grid-template-columns:1fr;gap:0;padding:12px}
+ #orbital-dice .sheet,#orbital-dice .cardSlotSection{grid-template-columns:1fr;gap:0;padding:12px}
+ #orbital-dice .cardSlotSection .gem{display:none}
  #orbital-dice .sheet .gem{position:absolute;width:54px;top:6px;left:8px}
  #orbital-dice .plateBar .plateName{padding-left:51px;min-height:38px;font-size:16px}
  #orbital-dice .plateBar .modes{margin-left:0}
@@ -154,8 +171,8 @@
 #orbital-dice .index button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #orbital-dice .flight[hidden]{display:none}
 #orbital-dice .newFace:disabled{opacity:.55;cursor:default}
-#orbital-dice[data-tone="light"] .pane{color:var(--paper);background:var(--td-amber-atlas-sheet-top)}
-#orbital-dice .pane .manage,#orbital-dice .pane .pins{font-size:12px;color:var(--pale2)}
+#orbital-dice[data-tone="light"] .pane{color:var(--paper);background:var(--td-card-bg)}
+#orbital-dice .pane .manage{font-size:12px;color:var(--pale2)}
 @media(max-width:780px){
  #orbital-dice .ops .replay,#orbital-dice .wordmark span{display:none}
  #orbital-dice .ops{gap:4px}

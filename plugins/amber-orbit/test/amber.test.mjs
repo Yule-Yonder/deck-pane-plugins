@@ -27,32 +27,27 @@ const fixture = (label = '编辑器') => [{
   items: [{id: 'editor', title: label, kind: 'app'}, {id:'docs',title:'文档',kind:'folder'}],
 }];
 
-test('容器改名、入口删除与自定义排除同步，存档不复制原软件名或路径', () => {
+test('通用容器卡不再混入整理分区，未手动配置前 Dock 默认保持为空', () => {
   const lib = library();
+  assert.equal(lib.spaces.length, 4);
+  assert.deepEqual(Array.from(lib.spaces.map(s => s.name)), ['应用与快捷方式', '桌面文件夹', '桌面文件', '临时空间']);
+  assert.ok(lib.spaces.every(s => s.rows.length === 1));
   lib.reconcile(fixture());
-  const first = lib.spaces[0].rows[0];
-  assert.equal(first.items.length,2);
-  assert.equal(lib.pins().length,1);
-  assert.ok(!JSON.stringify(lib.snapshot(0)).includes('编辑器'));
-  lib.toggleItem(first.items,first.items[1],first);
-  const updated = fixture('新编辑器');
-  updated[0].title = '改名后';
-  lib.reconcile(updated);
-  assert.equal(first.title,'改名后');
-  assert.equal(first.items.length,1);
-  assert.equal(first.items[0].name,'新编辑器');
-  assert.equal(lib.pins()[0].name,'新编辑器');
-  lib.reconcile([]);
-  assert.equal(first.items.length,0);
-  assert.equal(lib.pins().length,0);
+  assert.ok(lib.spaces.every(s => s.rows.length === 1 && s.rows[0].items.length === 0));
+  assert.equal(lib.pins().length, 0);
+  assert.equal(lib.snapshot(0).version, 3);
 });
 
-test('Dock 按预览顺序推荐，排除文件夹和重复路径', () => {
+test('Dock 优先推荐带真实图标的应用，排除文件夹和重复路径', () => {
   const lib = library();
-  const names = ['ZCode','Visual Studio Code','Steam','Docker Desktop','IntelliJ IDEA 2025','Postman'];
+  const names = ['Alpha','Beta','Gamma','Delta','Epsilon','Zeta'];
   const apps = names.map(n => lib.entry(n, 'C:\\Kit\\' + n + '.lnk'));
   assert.equal(lib.suggest([apps[0],apps[0]]).length, 1);
-  assert.equal(lib.suggest(apps).map(item => lib.badge(item.name)).join(), '0,1,2,3,4,5');
+  const iconSet = new Set([apps[3].path.toLowerCase(), apps[5].path.toLowerCase()]);
+  const picked = lib.suggest(apps, iconSet);
+  assert.equal(picked.length, 6);
+  assert.equal(picked[0].name, 'Delta');
+  assert.equal(picked[1].name, 'Zeta');
   assert.equal(lib.suggest([lib.entry('文档', 'C:\\Docs', true)]).length, 0);
   assert.equal(lib.entry('脚本','D:\\hidden.ps1'), null);
 });
@@ -110,36 +105,96 @@ test('只接受合法尺寸的本机 PNG 快照，路径规范化，关联项不
   }
 });
 
-test('未知版本、异常入口或不足六面的配置不能作为可写状态', () => {
+test('未知版本、异常入口或不足四面的配置不能作为可写状态', () => {
   const lib = library();
   lib.reconcile(fixture());
   const state = lib.snapshot(0);
   assert.ok(lib.validState(state));
-  assert.ok(!lib.validState({...state,version:3}));
-  assert.ok(!lib.validState({...state,spaces:state.spaces.slice(1)}));
+  assert.ok(lib.validState({...state,version:2}));
+  assert.ok(lib.validState({...state,spaces:state.spaces.slice(0,4)}));
+  assert.ok(!lib.validState({...state,version:4}));
+  assert.ok(!lib.validState({...state,spaces:state.spaces.slice(0,3)}));
   assert.ok(!lib.validState({...state,spaces:Array(21).fill(state.spaces[0])}));
   assert.ok(!lib.validState({...state,pins:[{name:'x',path:'shell:appsFolder'}]}));
   state.spaces[2].rows = [];
   assert.ok(!lib.validState(state));
 });
 
-test('所有界面令牌均在主题包中提供，卡片界面无写死颜色', () => {
+test('所有界面令牌均在主题包或内部样式表中提供，卡片界面无写死颜色', () => {
   const css = read('src/scene.css') + read('src/window.css') + read('src/atlas.css') + read('themes/amber.css');
   const tokens = JSON.parse(read('themes/amber.json'));
+  const internalCss = read('src/internal-tokens.css');
   for(const [,key] of css.matchAll(/var\((--td-[\w-]+)/g)) {
-    assert.ok(key in tokens || key.startsWith('--td-font-'),key);
+    assert.ok(key in tokens || internalCss.includes(key + ':') || key.startsWith('--td-font-'),key);
   }
   assert.doesNotMatch(css, /#[0-9a-f]{3,8}\b|rgba?\(\s*\d/i);
 });
 
-test('6 到 20 面均生成有效凸面，逐个旋转后目标法线最接近镜头', () => {
+test('4 到 20 面均生成有效凸面，逐个旋转后目标法线最接近镜头', () => {
   const geometry = read('src/geometry.js');
   const verify = vm.runInNewContext(geometry + ';(n)=>{const mesh=geometry(n);return mesh.faces.map((f,i)=>{' +
     'const z=mesh.faces.map(t=>rot(orientation(mesh,i),t.d)[2]);' +
     'return f.flat.length>=3&&f.flat.flat().every(Number.isFinite)&&z.indexOf(Math.max(...z))===i})}');
-  for (let n=6;n<=20;n++) {
+  for (let n=4;n<=20;n++) {
     const faces = verify(n);
     assert.equal(faces.length, n);
     assert.ok(faces.every(Boolean), n+' 面');
   }
+});
+
+test('骰子面统一映射整理分区与宿主卡片（不污染 spaces 存档）', () => {
+  const ctx = vm.runInNewContext(read('src/library.js') +
+    ';({setCards(c){hostCards=c},setActiveCard(id){activeHostCardId=id},' +
+    'faceCount,isCardFace,cardAtFace,faceLabel,activeFaceIndex,snapshot,spaces})');
+  assert.equal(ctx.faceCount(), 4);
+  ctx.setCards([
+    { id: 'todo', title: 'Todo 待办', privacy: false },
+    { id: 'vault', title: '密钥保险箱', privacy: true },
+  ]);
+  assert.equal(ctx.faceCount(), 6);
+  assert.equal(ctx.isCardFace(3), false);
+  assert.equal(ctx.isCardFace(4), true);
+  assert.equal(ctx.cardAtFace(4).id, 'todo');
+  assert.equal(ctx.faceLabel(4), '05 · Todo 待办');
+  assert.equal(ctx.faceLabel(5), '06 · 密钥保险箱（锁）');
+  ctx.setActiveCard('vault');
+  assert.equal(ctx.activeFaceIndex(), 5);
+  assert.equal(ctx.snapshot(0).spaces.length, 4);
+});
+
+test('骰面缩略图开关严格统一：关闭则全为点数/数字，开启则卡片与空分区均绘制缩略图且按 r/100 缩放', () => {
+  const code = read('src/library.js') + '\n' + read('src/thumbnails.js') +
+    '\n;({setShowPips(v){showPips=v},setCards(c){hostCards=c},drawFacePreview})';
+  const calls = [];
+  const fakeCtx = {
+    save() { calls.push('save'); },
+    restore() { calls.push('restore'); },
+    scale(x, y) { calls.push(['scale', Number(x.toFixed(6)), Number(y.toFixed(6))]); },
+    translate() {}, moveTo() {}, lineTo() {}, closePath() {},
+    beginPath() {}, roundRect() {}, fill() {}, stroke() {}, setLineDash() {},
+    arc() {}, fillText() {}, drawImage() {},
+    set globalAlpha(_) {}, set fillStyle(_) {}, set strokeStyle(_) {}, set lineWidth(_) {},
+    set textAlign(_) {}, set textBaseline(_) {}, set font(_) {}, set imageSmoothingQuality(_) {},
+    set lineCap(_) {}, set lineJoin(_) {},
+  };
+  const sandbox = {
+    Map, Set, Array, String, Number, Math, Object, JSON, RegExp, DataView, Uint8Array, atob,
+    clamp: v => Math.min(1, Math.max(0, v)),
+    paint: () => '#000',
+    document: { createElement: () => ({ width: 288, height: 288, getContext: () => fakeCtx }) },
+  };
+  const api = vm.runInNewContext(code, sandbox);
+  api.setCards([{ id: 'cmd', title: '快捷命令台', privacy: false }]);
+  // 关闭缩略图（showPips=true）：空工作区与卡片都必须返回 false（统一显示点数/数字）
+  api.setShowPips(true);
+  assert.equal(api.drawFacePreview(fakeCtx, 0, 0.45, 1, true), false);
+  assert.equal(api.drawFacePreview(fakeCtx, 4, 0.45, 1, true), false);
+  // 开启缩略图（showPips=false）：空工作区与卡片都必须返回 true，并按 r/100 缩放避免巨型拉伸
+  api.setShowPips(false);
+  calls.length = 0;
+  assert.equal(api.drawFacePreview(fakeCtx, 0, 0.45, 1, true), true);
+  assert.deepEqual(calls.find(c => Array.isArray(c) && c[0] === 'scale'), ['scale', 0.0045, 0.0045]);
+  calls.length = 0;
+  assert.equal(api.drawFacePreview(fakeCtx, 4, 0.45, 1, true), true);
+  assert.deepEqual(calls.find(c => Array.isArray(c) && c[0] === 'scale'), ['scale', 0.0045, 0.0045]);
 });

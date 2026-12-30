@@ -1,8 +1,171 @@
-[data-window="desktop"] [data-td-card-shell="standard"] {
+[data-window="desktop"] [data-td-card-shell="standard"]:not([data-td-preview="true"]) {
   background-image: radial-gradient(ellipse at top left, var(--td-amber-shell-glow), transparent 80%);
   box-shadow: inset 0 1px var(--td-amber-shell-rim), 0 15px 38px var(--td-amber-shell-shade);
 }
 [data-window="desktop"] [data-td-chrome="title"] {
   letter-spacing: .06em;
   color: var(--td-accent);
+}
+
+/* 方案 A 沙箱槽位卡片：统一对齐工作区极简风格（保留全部功能键、多选高亮与失效角标） */
+[data-window="desktop"] [data-workspace-slot-id] [data-td-card-shell] {
+  background-color: transparent;
+  background-image: none;
+  box-shadow: none;
+}
+[data-window="desktop"] [data-workspace-slot-id][data-workspace-slot-frameless="true"] [data-td-card-shell] > header {
+  padding: 0 0 10px 0;
+  margin-bottom: 10px;
+  border-bottom: 1px solid var(--td-card-border);
+}
+[data-window="desktop"] [data-workspace-slot-id]:not([data-workspace-slot-frameless="true"]) [data-td-card-shell] > header {
+  padding: 16px 20px 10px 20px;
+  margin-bottom: 8px;
+  border-bottom: 1px solid var(--td-card-border);
+}
+[data-window="desktop"] [data-workspace-slot-id][data-workspace-slot-frameless="true"] [data-td-card-shell] > .mr-preview-card-body {
+  padding: 0;
+}
+[data-window="desktop"] [data-workspace-slot-id]:not([data-workspace-slot-frameless="true"]) [data-td-card-shell] > .mr-preview-card-body {
+  padding: 0 20px 16px 20px;
+}
+[data-window="desktop"] [data-workspace-slot-id] [data-td-chrome="title"] {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--td-text-primary);
+}
+[data-window="desktop"] [data-workspace-slot-id] [data-workspace-slot-ordinal-badge="true"] {
+  font: 600 13px/1.2 Consolas, monospace;
+  color: var(--td-accent);
+  padding: 3px 8px;
+  border: 1px solid var(--td-card-border);
+  border-radius: 7px;
+  background: var(--td-item-bg);
+}
+[data-window="desktop"] [data-workspace-slot-palette="candy"] [data-workspace-slot-ordinal-badge="true"] {
+  border-radius: 25px;
+}
+[data-window="desktop"] [data-workspace-slot-palette="neon"] [data-workspace-slot-ordinal-badge="true"] {
+  border-radius: 5px;
+}
+/* 晴川山居：标题衬线宋体 + 字距与工作区 .plateName 一致 */
+[data-window="desktop"] [data-workspace-slot-palette="alpine"] [data-td-chrome="title"] {
+  font-family: "STZhongsong", "SimSun", serif;
+  font-weight: 700;
+  letter-spacing: 2px;
+}
+[data-window="desktop"] [data-workspace-slot-palette="neon"] [data-td-chrome="title"] {
+  letter-spacing: 1.5px;
+}
+[data-window="desktop"] [data-workspace-slot-palette="candy"] [data-td-card-shell] > header {
+  border-bottom-style: dashed;
+  border-bottom-width: 2px;
+}
+
+/* 头部功能键：去厚底框，悬停泛起轻洗底（保留放大/还原、折叠、设置、+、⋯） */
+[data-window="desktop"] [data-workspace-slot-id] [data-td-chrome="action"] {
+  opacity: 0.88;
+  gap: 2px;
+}
+[data-window="desktop"] [data-workspace-slot-id] [data-td-chrome="action"] > button,
+[data-window="desktop"] [data-workspace-slot-id] [data-td-chrome="action"] > div > button {
+  background: transparent;
+  border: 1px solid transparent;
+  color: var(--td-text-muted);
+  border-radius: 8px;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+[data-window="desktop"] [data-workspace-slot-id] [data-td-chrome="action"] > button:hover,
+[data-window="desktop"] [data-workspace-slot-id] [data-td-chrome="action"] > div > button:hover {
+  background: var(--td-item-bg);
+  color: var(--td-text-primary);
+}
+[data-window="desktop"] [data-workspace-slot-id] [data-td-chrome="action"] [data-testid^="workspace-slot-expand-"] {
+  border-color: var(--td-card-border);
+  padding-inline: 10px;
+}
+
+/* 卡内操作按钮（多选/拆分/合并/添加条目/方格墙/磁贴流）：保留功能，转为工作区极简轻按钮 */
+[data-window="desktop"] [data-workspace-slot-id] .td-surface-tab {
+  background: transparent;
+  border: 1px solid transparent;
+  box-shadow: none;
+  color: var(--td-text-muted);
+  border-radius: 8px;
+  font-weight: 500;
+}
+[data-window="desktop"] [data-workspace-slot-id] .td-surface-tab:hover {
+  background: var(--td-item-bg);
+  border-color: var(--td-card-border);
+  box-shadow: none;
+  color: var(--td-text-primary);
+}
+[data-window="desktop"] [data-workspace-slot-id] .td-surface-tab[data-active="true"] {
+  background: var(--td-accent);
+  border-color: var(--td-accent);
+  color: var(--td-on-accent);
+  box-shadow: none;
+}
+
+/* 卡内条目与磁贴：去掉厚重瓷砖边框/渐变/阴影，向工作区无框极简风格靠拢 */
+[data-window="desktop"] [data-workspace-slot-id] .td-metro-entry,
+[data-window="desktop"] [data-workspace-slot-id] .td-metro-tile,
+[data-window="desktop"] [data-workspace-slot-id] .td-card-item,
+[data-window="desktop"] [data-workspace-slot-id] .td-surface-row {
+  background: transparent;
+  background-image: none;
+  border-color: transparent;
+  box-shadow: none;
+  border-radius: 14px;
+  transition: background-color 0.16s ease, border-color 0.16s ease, transform 0.2s ease;
+}
+[data-window="desktop"] [data-workspace-slot-id] .td-metro-tile-file::after {
+  display: none;
+}
+[data-window="desktop"] [data-workspace-slot-id] .td-metro-entry:hover,
+[data-window="desktop"] [data-workspace-slot-id] .td-metro-tile:hover,
+[data-window="desktop"] [data-workspace-slot-id] .td-card-item:hover,
+[data-window="desktop"] [data-workspace-slot-id] .td-surface-row:hover {
+  background: var(--td-item-bg);
+  background-image: none;
+  border-color: var(--td-card-border);
+  box-shadow: none;
+  transform: translateY(-2px);
+}
+[data-window="desktop"] [data-workspace-slot-id] .td-metro-entry[data-selected="true"],
+[data-window="desktop"] [data-workspace-slot-id] .td-metro-tile[data-selected="true"] {
+  background: var(--td-item-bg);
+  background-image: none;
+  border-color: var(--td-accent);
+  box-shadow: inset 0 0 0 1px var(--td-accent);
+}
+[data-window="desktop"] [data-workspace-slot-id] .td-metro-entry-icon,
+[data-window="desktop"] [data-workspace-slot-id] .td-metro-icon-plate,
+[data-window="desktop"] [data-workspace-slot-id] .td-metro-icon-glyph {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+}
+/* 常规类型角标平时隐藏保持极简；悬停或本机路径失效时显示，避免丢失实用提示 */
+[data-window="desktop"] [data-workspace-slot-id] [data-td-tile-badge],
+[data-window="desktop"] [data-workspace-slot-id] .td-metro-entry-badge,
+[data-window="desktop"] [data-workspace-slot-id] .td-metro-badge {
+  opacity: 0;
+  transition: opacity 0.14s ease;
+}
+[data-window="desktop"] [data-workspace-slot-id] .group:hover [data-td-tile-badge],
+[data-window="desktop"] [data-workspace-slot-id] .group:hover .td-metro-entry-badge,
+[data-window="desktop"] [data-workspace-slot-id] .group:hover .td-metro-badge,
+[data-window="desktop"] [data-workspace-slot-id] [data-invalid-path="true"] [data-td-tile-badge],
+[data-window="desktop"] [data-workspace-slot-id] [data-invalid-path="true"] .td-metro-entry-badge,
+[data-window="desktop"] [data-workspace-slot-id] [data-selected="true"] .td-metro-entry-badge {
+  opacity: 1;
+}
+[data-window="desktop"] [data-workspace-slot-id] [data-td-tile-subtitle] {
+  opacity: 0.72;
 }

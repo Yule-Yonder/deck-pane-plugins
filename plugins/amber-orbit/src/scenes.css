@@ -34,7 +34,7 @@
 #orbital-dice .settings .sceneChoices button[aria-pressed=true]{border-color:var(--pale);box-shadow:0 0 0 1px var(--pale)}
 
 /* 赛博夜航：舱体切角、双轨仪表与限时脉冲。 */
-#orbital-dice[data-palette=neon] :is(.wordmark,.ops,.choose,.dock,.index,.pane,.sheet,.settings,.modes,.modes button,.items .entry,.gesture,.count,.tally){border-radius:5px}
+#orbital-dice[data-palette=neon] :is(.wordmark,.ops,.choose,.chooseBtn,.chooseMenu,.chooseOption,.dock,.index,.pane,.sheet,.settings,.modes,.modes button,.items .entry,.gesture,.count,.tally){border-radius:5px}
 #orbital-dice[data-palette=neon] :is(.add,.wordmark,.pane,.sheet){clip-path:polygon(14px 0,100% 0,100% calc(100% - 14px),calc(100% - 14px) 100%,0 100%,0 14px)}
 #orbital-dice[data-palette=neon] .add{border-radius:0;letter-spacing:1px}
 #orbital-dice[data-palette=neon] .pane{border-color:var(--pale);box-shadow:inset 0 0 38px var(--wash)}

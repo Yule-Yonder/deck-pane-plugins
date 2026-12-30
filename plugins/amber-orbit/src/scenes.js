@@ -39,7 +39,8 @@ function sceneValues(style){
  set('/text-muted atlas-subtle atlas-ordinal subtle replay',muted);
  set('/accent gold replay-hover atlas-pale atlas-index-title atlas-current-line tile-dot scrollbar',accent);
  set('/on-accent atlas-selected-ink',on);
- set('/card-bg option stage editor-bottom tooltip-bg feedback-bg tip-bg atlas-type-bg',base);
+ set('/card-bg','color-mix(in srgb,'+base+' calc(var(--td-alpha,0.9)*100%),transparent)');
+ set('option stage editor-bottom tooltip-bg feedback-bg tip-bg atlas-type-bg',base);
  set('editor-top',top);
  set('/card-border atlas-rim atlas-separator atlas-preview-line atlas-list-rim switcher-line tooltip-border feedback-border tip-border count-border divider',rim);
  set('/item-bg atlas-wash atlas-modes atlas-current atlas-list-bg atlas-preview-bg atlas-preview-top hover input-bg count-bg selected tile-well',wash);

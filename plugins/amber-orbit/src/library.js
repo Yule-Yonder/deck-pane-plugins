@@ -1,11 +1,9 @@
-// 容器内容由宿主持续下发，工作区只记录引用、排序、排除项和手工入口。
+// 默认内置 4 个扁平整理分区（正四面体/三棱锥）：按类型归类 + 独立「临时空间」，不再嵌套子下拉框。
 const groups = [
-  ['开发', '开发软件', '项目调试'],
-  ['助手', 'AI 助手', '其他工具'],
-  ['资料', '文档', '图片', '临时空间'],
-  ['日程', '日程工具'],
-  ['成长', '学习工具'],
-  ['休闲', '游戏']
+  ['应用与快捷方式', 'app'],
+  ['桌面文件夹', 'folder'],
+  ['桌面文件', 'file'],
+  ['临时空间', 'temp'],
 ];
 const matches = [/^(intellij )?idea\b/i, /^(visual studio code|vs\s?code)\b/i,
   /^docker\b/i, /^postman\b/i, /^zcode\b/i, /^steam\b/i, /^pycharm\b/i, /^lithe\b/i,
@@ -30,7 +28,7 @@ function importedIcon(item) {
 const pad = x => String(x).padStart(2, '0');
 const unique = items => [...new Map(items.map(item => [idOf(item), item])).values()];
 function fresh() {
-  return groups.map(([name, ...titles]) => ({name, rows: titles.map(title => ({title, items: []}))}));
+  return groups.map(([name]) => ({name, rows: [{title: name, items: []}]}));
 }
 function entry(name, path, folder = false) {
   if (typeof path !== 'string' || !/^[a-z]:[\\/]/i.test(path) || /[\x00-\x1f"<>|*?]/.test(path)) return null;
@@ -39,14 +37,21 @@ function entry(name, path, folder = false) {
   const label = typeof name === 'string' && name.trim() ? name.trim() : leaf;
   return {name: label.replace(/\.(exe|lnk)$/i, '').slice(0, 80) || leaf, path, folder: !!folder};
 }
-function suggest(items) {
-  const tools = unique(items).filter(item => item.cardId ? item.kind === 'app' : !item.folder && /\.(exe|lnk)$/i.test(item.path));
-  const list = [];
-  for (let i = 0; i < 6; i++) {
-    const item = tools.find(t => badge(t.name) === i);
-    if (item) list.push(item);
-  }
-  return unique([...list, ...tools]).slice(0, 6);
+function suggest(items, icons) {
+  const seenName = new Set();
+  const tools = unique(items).filter(item => {
+    if (item.cardId ? item.kind !== 'app' : (item.folder || !/\.(exe|lnk)$/i.test(item.path))) return false;
+    const label = String(item.name || '').trim().toLowerCase();
+    if (!label || seenName.has(label)) return false;
+    seenName.add(label);
+    return true;
+  });
+  // 去掉硬编码开发软件列表：优先选取带有真实图标的常用应用，避免 Dock 出现纯字母占位。
+  const withIcon = icons && typeof icons.has === 'function'
+    ? tools.filter(t => icons.has(idOf(t)) || importedIcon(t))
+    : [];
+  const pool = withIcon.length > 0 ? [...withIcon, ...tools.filter(t => !withIcon.includes(t))] : tools;
+  return pool.slice(0, 6);
 }
 
 const nonempty = v => typeof v === 'string' && v.length > 0;
@@ -54,8 +59,8 @@ function validState(data) {
   const app = x => x && (x.cardId
     ? nonempty(x.cardId) && nonempty(x.itemId)
     : nonempty(x.name) && !!entry(x.name, x.path, x.folder));
-  return data?.version === 2 && Array.isArray(data.spaces) &&
-    data.spaces.length >= 6 && data.spaces.length <= 20 &&
+  return (data?.version === 2 || data?.version === 3) && Array.isArray(data.spaces) &&
+    data.spaces.length >= 4 && data.spaces.length <= 20 &&
     data.spaces.every(s => nonempty(s?.name) && Array.isArray(s.rows) &&
       s.rows.length && s.rows.every(r => nonempty(r?.title) && Array.isArray(r.items) && r.items.every(app) &&
         (r.sourceId == null || nonempty(r.sourceId)) &&
@@ -65,6 +70,22 @@ function validState(data) {
 
 let preferences = {};
 let showPips = false, spaces = fresh(), pins = [], manualPins = false, openRow = 0, desktop = [], sources = [];
+let hostCards = [], activeHostCardId = null;
+const faceCount = () => spaces.length + hostCards.length;
+const isCardFace = i => i >= spaces.length && i < spaces.length + hostCards.length;
+const cardAtFace = i => isCardFace(i) ? hostCards[i - spaces.length] : null;
+const faceLabel = i => {
+  const card = cardAtFace(i);
+  if (card) return pad(i + 1) + ' · ' + card.title + (card.privacy ? '（锁）' : '');
+  return spaces[i] ? pad(i + 1) + ' · ' + spaces[i].name : '';
+};
+const activeFaceIndex = () => {
+  if (activeHostCardId) {
+    const ci = hostCards.findIndex(c => c.id === activeHostCardId);
+    if (ci >= 0) return spaces.length + ci;
+  }
+  return active;
+};
 const library = () => unique([...sources, ...desktop, ...spaces.flatMap(s => s.rows.flatMap(r => r.items)), ...pins]);
 
 // 使用工作区自身的设置，避免改名、重排和新增时串用其他面的参数。
@@ -106,40 +127,16 @@ function snapshot(index) {
       sourceId: row.sourceId, excluded: row.excluded, items: row.items.map(ref)
     }))
   }));
-  return { version:2, spaces:data, active:index, showPips, preferences, manualPins, pins:pins.map(ref) };
+  return { version:3, spaces:data, active:index, showPips, preferences, manualPins, pins:pins.map(ref) };
 }
 
-// 通过稳定 ID 跟踪重命名和增删。宿主撤下的入口不会继续显示或按旧路径启动。
+// 通用容器卡由宿主「卡片」独立承载，不再混入桌面整理分区（避免重复与下拉框嵌套）。
 function reconcile(containers) {
-  const catalog = new Map();
-  const rows = spaces.flatMap(s => s.rows);
-  for (const card of containers) {
-    let row = rows.find(r => r.sourceId === card.id);
-    if (!row) {
-      const index = groups.findIndex(([, ...names]) => names.includes(card.title));
-      const space = spaces[index < 0 ? 2 : index];
-      row = space.rows.find(r => !r.sourceId && r.title === card.title);
-      if (!row) {
-        row = {title:card.title, items:[]};
-        space.rows.push(row);
-        rows.push(row);
-      }
-      row.sourceId = card.id;
-    }
-    row.title = card.title;
-    for (const t of card.items) {
-      const ref = {cardId:card.id,itemId:t.id,kind:t.kind,name:t.title,folder:t.kind === 'folder'};
-      catalog.set(idOf(ref),ref);
-    }
+  void containers;
+  sources = [];
+  if (!manualPins) {
+    pins = [];
   }
-  sources = [...catalog.values()];
-  const resolve = list => list.map(t => t.cardId ? catalog.get(idOf(t)) : t).filter(Boolean);
-  for (const row of rows) {
-    const live = sources.filter(t => t.cardId === row.sourceId && !row.excluded?.includes(t.itemId));
-    if (row.sourceId && !containers.some(c => c.id === row.sourceId)) row.title = '容器不可用';
-    row.items = unique([...resolve(row.items), ...live]);
-  }
-  pins = manualPins ? resolve(pins) : suggest([...sources, ...desktop]);
 }
 
 function toggleItem(items, item, row) {
